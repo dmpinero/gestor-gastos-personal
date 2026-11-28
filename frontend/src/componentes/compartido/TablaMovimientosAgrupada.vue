@@ -125,7 +125,11 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
   <div class="flex flex-col gap-2">
     <p v-if="grupos.length === 0" class="text-muted-foreground text-sm">No hay movimientos.</p>
 
-    <div v-for="grupo in grupos" :key="grupo.categoriaId" class="overflow-hidden rounded-lg border">
+    <div
+      v-for="grupo in grupos"
+      :key="grupo.categoriaId"
+      class="shrink-0 overflow-hidden rounded-lg border"
+    >
       <button
         type="button"
         class="hover:bg-muted/50 flex w-full items-center gap-3 p-2 text-left"
@@ -210,89 +214,87 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
             >
           </button>
 
-          <div
+          <Table
             v-if="
               subcategoriasAbiertas.has(claveSubcategoria(grupo.categoriaId, sub.subcategoriaId))
             "
-            class="max-h-96 overflow-y-auto"
+            class="table-fixed"
           >
-            <Table class="table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead v-if="seleccionados" class="w-9">
-                    <Checkbox
-                      :model-value="todosSeleccionadosEnSubcategoria(sub.movimientos)"
-                      aria-label="Seleccionar todos los movimientos de esta subcategoría"
-                      @update:model-value="
-                        (valor) =>
-                          emit(
-                            'alternarSeleccion',
-                            sub.movimientos.map((m) => m.id),
-                            valor === true,
-                          )
-                      "
-                    />
-                  </TableHead>
-                  <TableHead class="w-[12%] whitespace-normal">Fecha</TableHead>
-                  <TableHead class="w-[14%] whitespace-normal">Cuenta</TableHead>
-                  <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
-                  <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
-                  <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
-                  <TableHead class="w-9"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow
-                  v-for="movimiento in sub.movimientos"
-                  :key="movimiento.id"
-                  :class="claseFondoImporte(movimiento.importe)"
+            <TableHeader>
+              <TableRow>
+                <TableHead v-if="seleccionados" class="w-9">
+                  <Checkbox
+                    :model-value="todosSeleccionadosEnSubcategoria(sub.movimientos)"
+                    aria-label="Seleccionar todos los movimientos de esta subcategoría"
+                    @update:model-value="
+                      (valor) =>
+                        emit(
+                          'alternarSeleccion',
+                          sub.movimientos.map((m) => m.id),
+                          valor === true,
+                        )
+                    "
+                  />
+                </TableHead>
+                <TableHead class="w-[12%] whitespace-normal">Fecha</TableHead>
+                <TableHead class="w-[14%] whitespace-normal">Cuenta</TableHead>
+                <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
+                <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
+                <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
+                <TableHead class="w-9"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="movimiento in sub.movimientos"
+                :key="movimiento.id"
+                :class="claseFondoImporte(movimiento.importe)"
+              >
+                <TableCell v-if="seleccionados">
+                  <Checkbox
+                    :model-value="seleccionados.has(movimiento.id)"
+                    :aria-label="`Seleccionar el movimiento ${movimiento.descripcion}`"
+                    @update:model-value="
+                      (valor) => emit('alternarSeleccion', [movimiento.id], valor === true)
+                    "
+                  />
+                </TableCell>
+                <TableCell>{{ formatearFecha(movimiento.fecha_valor) }}</TableCell>
+                <TableCell class="truncate" :title="nombreCuenta(movimiento.cuenta_id)">{{
+                  nombreCuenta(movimiento.cuenta_id)
+                }}</TableCell>
+                <TableCell class="truncate" :title="movimiento.descripcion">
+                  <div class="flex items-center gap-1.5">
+                    <IconoOrigenPdf :origen="movimiento.origen" />
+                    <span class="truncate">{{ movimiento.descripcion }}</span>
+                    <IconoAdjuntos :movimiento-id="movimiento.id" />
+                  </div>
+                </TableCell>
+                <TableCell
+                  class="text-right tabular-nums"
+                  :class="claseColorImporte(movimiento.importe)"
                 >
-                  <TableCell v-if="seleccionados">
-                    <Checkbox
-                      :model-value="seleccionados.has(movimiento.id)"
-                      :aria-label="`Seleccionar el movimiento ${movimiento.descripcion}`"
-                      @update:model-value="
-                        (valor) => emit('alternarSeleccion', [movimiento.id], valor === true)
-                      "
-                    />
-                  </TableCell>
-                  <TableCell>{{ formatearFecha(movimiento.fecha_valor) }}</TableCell>
-                  <TableCell class="truncate" :title="nombreCuenta(movimiento.cuenta_id)">{{
-                    nombreCuenta(movimiento.cuenta_id)
-                  }}</TableCell>
-                  <TableCell class="truncate" :title="movimiento.descripcion">
-                    <div class="flex items-center gap-1.5">
-                      <IconoOrigenPdf :origen="movimiento.origen" />
-                      <span class="truncate">{{ movimiento.descripcion }}</span>
-                      <IconoAdjuntos :movimiento-id="movimiento.id" />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    class="text-right tabular-nums"
-                    :class="claseColorImporte(movimiento.importe)"
+                  <div class="flex items-center justify-end gap-1.5">
+                    <BotonCopiarImporte :valor="movimiento.importe" />
+                    <span>{{ formatearImporte(movimiento.importe) }}</span>
+                  </div>
+                </TableCell>
+                <TableCell class="text-right tabular-nums">{{
+                  formatearImporte(movimiento.saldo)
+                }}</TableCell>
+                <TableCell class="text-right">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Editar"
+                    @click="emit('editar', movimiento)"
                   >
-                    <div class="flex items-center justify-end gap-1.5">
-                      <BotonCopiarImporte :valor="movimiento.importe" />
-                      <span>{{ formatearImporte(movimiento.importe) }}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell class="text-right tabular-nums">{{
-                    formatearImporte(movimiento.saldo)
-                  }}</TableCell>
-                  <TableCell class="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Editar"
-                      @click="emit('editar', movimiento)"
-                    >
-                      <Pencil class="size-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
+                    <Pencil class="size-4" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </div>

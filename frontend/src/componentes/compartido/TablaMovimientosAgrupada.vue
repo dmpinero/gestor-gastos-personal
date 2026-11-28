@@ -7,6 +7,7 @@ import {
   claseFondoImporte,
   formatearFecha,
   formatearImporte,
+  formatearPorcentaje,
 } from '@/lib/formato'
 import { agruparMovimientosParaTabla } from '@/lib/movimientosPorCategoria'
 import { useTiendaAdjuntos } from '@/stores/adjuntos'
@@ -70,6 +71,30 @@ const grupos = computed(() =>
 const hayGastos = computed(() => props.movimientos.some((m) => Number(m.importe) < 0))
 const hayIngresos = computed(() => props.movimientos.some((m) => Number(m.importe) > 0))
 
+// Totales de todos los movimientos recibidos (no solo los del grupo), para
+// poder mostrar junto a cada importe el % que esa categoría/subcategoría
+// supone sobre el total de gasto o de ingreso.
+const totalGastadoGlobal = computed(() =>
+  props.movimientos
+    .map((m) => Number(m.importe))
+    .filter((importe) => importe < 0)
+    .reduce((suma, importe) => suma + importe, 0),
+)
+const totalIngresadoGlobal = computed(() =>
+  props.movimientos
+    .map((m) => Number(m.importe))
+    .filter((importe) => importe > 0)
+    .reduce((suma, importe) => suma + importe, 0),
+)
+
+function porcentajeGastado(total: number): string | null {
+  return formatearPorcentaje(total, totalGastadoGlobal.value)
+}
+
+function porcentajeIngresado(total: number): string | null {
+  return formatearPorcentaje(total, totalIngresadoGlobal.value)
+}
+
 const categoriasAbiertas = ref<Set<number>>(new Set())
 const subcategoriasAbiertas = ref<Set<string>>(new Set())
 
@@ -118,9 +143,19 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
           >{{ formatearImporte(grupo.totalGastado) }}</span
         >
         <span
+          v-if="hayGastos"
+          class="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
+          >{{ porcentajeGastado(grupo.totalGastado) }}</span
+        >
+        <span
           v-if="hayIngresos"
           class="text-success w-28 shrink-0 text-right text-sm tabular-nums dark:text-emerald-500"
           >{{ formatearImporte(grupo.totalIngresado) }}</span
+        >
+        <span
+          v-if="hayIngresos"
+          class="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
+          >{{ porcentajeIngresado(grupo.totalIngresado) }}</span
         >
         <span class="text-muted-foreground w-20 shrink-0 text-right text-sm"
           >{{ grupo.numMovimientos }} mov.</span
@@ -156,96 +191,108 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
               >{{ formatearImporte(sub.totalGastado) }}</span
             >
             <span
+              v-if="hayGastos"
+              class="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
+              >{{ porcentajeGastado(sub.totalGastado) }}</span
+            >
+            <span
               v-if="hayIngresos"
               class="text-success w-28 shrink-0 text-right text-sm tabular-nums dark:text-emerald-500"
               >{{ formatearImporte(sub.totalIngresado) }}</span
+            >
+            <span
+              v-if="hayIngresos"
+              class="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
+              >{{ porcentajeIngresado(sub.totalIngresado) }}</span
             >
             <span class="text-muted-foreground w-20 shrink-0 text-right text-sm"
               >{{ sub.movimientos.length }} mov.</span
             >
           </button>
 
-          <Table
+          <div
             v-if="
               subcategoriasAbiertas.has(claveSubcategoria(grupo.categoriaId, sub.subcategoriaId))
             "
-            class="table-fixed"
+            class="max-h-96 overflow-y-auto"
           >
-            <TableHeader>
-              <TableRow>
-                <TableHead v-if="seleccionados" class="w-9">
-                  <Checkbox
-                    :model-value="todosSeleccionadosEnSubcategoria(sub.movimientos)"
-                    aria-label="Seleccionar todos los movimientos de esta subcategoría"
-                    @update:model-value="
-                      (valor) =>
-                        emit(
-                          'alternarSeleccion',
-                          sub.movimientos.map((m) => m.id),
-                          valor === true,
-                        )
-                    "
-                  />
-                </TableHead>
-                <TableHead class="w-[12%] whitespace-normal">Fecha</TableHead>
-                <TableHead class="w-[14%] whitespace-normal">Cuenta</TableHead>
-                <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
-                <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
-                <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
-                <TableHead class="w-9"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow
-                v-for="movimiento in sub.movimientos"
-                :key="movimiento.id"
-                :class="claseFondoImporte(movimiento.importe)"
-              >
-                <TableCell v-if="seleccionados">
-                  <Checkbox
-                    :model-value="seleccionados.has(movimiento.id)"
-                    :aria-label="`Seleccionar el movimiento ${movimiento.descripcion}`"
-                    @update:model-value="
-                      (valor) => emit('alternarSeleccion', [movimiento.id], valor === true)
-                    "
-                  />
-                </TableCell>
-                <TableCell>{{ formatearFecha(movimiento.fecha_valor) }}</TableCell>
-                <TableCell class="truncate" :title="nombreCuenta(movimiento.cuenta_id)">{{
-                  nombreCuenta(movimiento.cuenta_id)
-                }}</TableCell>
-                <TableCell class="truncate" :title="movimiento.descripcion">
-                  <div class="flex items-center gap-1.5">
-                    <IconoOrigenPdf :origen="movimiento.origen" />
-                    <span class="truncate">{{ movimiento.descripcion }}</span>
-                    <IconoAdjuntos :movimiento-id="movimiento.id" />
-                  </div>
-                </TableCell>
-                <TableCell
-                  class="text-right tabular-nums"
-                  :class="claseColorImporte(movimiento.importe)"
+            <Table class="table-fixed">
+              <TableHeader>
+                <TableRow>
+                  <TableHead v-if="seleccionados" class="w-9">
+                    <Checkbox
+                      :model-value="todosSeleccionadosEnSubcategoria(sub.movimientos)"
+                      aria-label="Seleccionar todos los movimientos de esta subcategoría"
+                      @update:model-value="
+                        (valor) =>
+                          emit(
+                            'alternarSeleccion',
+                            sub.movimientos.map((m) => m.id),
+                            valor === true,
+                          )
+                      "
+                    />
+                  </TableHead>
+                  <TableHead class="w-[12%] whitespace-normal">Fecha</TableHead>
+                  <TableHead class="w-[14%] whitespace-normal">Cuenta</TableHead>
+                  <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
+                  <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
+                  <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
+                  <TableHead class="w-9"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="movimiento in sub.movimientos"
+                  :key="movimiento.id"
+                  :class="claseFondoImporte(movimiento.importe)"
                 >
-                  <div class="flex items-center justify-end gap-1.5">
-                    <BotonCopiarImporte :valor="movimiento.importe" />
-                    <span>{{ formatearImporte(movimiento.importe) }}</span>
-                  </div>
-                </TableCell>
-                <TableCell class="text-right tabular-nums">{{
-                  formatearImporte(movimiento.saldo)
-                }}</TableCell>
-                <TableCell class="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Editar"
-                    @click="emit('editar', movimiento)"
+                  <TableCell v-if="seleccionados">
+                    <Checkbox
+                      :model-value="seleccionados.has(movimiento.id)"
+                      :aria-label="`Seleccionar el movimiento ${movimiento.descripcion}`"
+                      @update:model-value="
+                        (valor) => emit('alternarSeleccion', [movimiento.id], valor === true)
+                      "
+                    />
+                  </TableCell>
+                  <TableCell>{{ formatearFecha(movimiento.fecha_valor) }}</TableCell>
+                  <TableCell class="truncate" :title="nombreCuenta(movimiento.cuenta_id)">{{
+                    nombreCuenta(movimiento.cuenta_id)
+                  }}</TableCell>
+                  <TableCell class="truncate" :title="movimiento.descripcion">
+                    <div class="flex items-center gap-1.5">
+                      <IconoOrigenPdf :origen="movimiento.origen" />
+                      <span class="truncate">{{ movimiento.descripcion }}</span>
+                      <IconoAdjuntos :movimiento-id="movimiento.id" />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    class="text-right tabular-nums"
+                    :class="claseColorImporte(movimiento.importe)"
                   >
-                    <Pencil class="size-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+                    <div class="flex items-center justify-end gap-1.5">
+                      <BotonCopiarImporte :valor="movimiento.importe" />
+                      <span>{{ formatearImporte(movimiento.importe) }}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell class="text-right tabular-nums">{{
+                    formatearImporte(movimiento.saldo)
+                  }}</TableCell>
+                  <TableCell class="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Editar"
+                      @click="emit('editar', movimiento)"
+                    >
+                      <Pencil class="size-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
     </div>

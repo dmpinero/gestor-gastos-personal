@@ -39,6 +39,22 @@ export function claseFondoImporte(importe: string | number): string {
   return ''
 }
 
+const formateadorPorcentaje = new Intl.NumberFormat('es-ES', {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+/**
+ * Porcentaje que supone `valor` sobre `total`, en valor absoluto (para que
+ * el signo de gastos/ingresos no afecte al cálculo). Devuelve null si
+ * `total` es cero, al no haber base sobre la que calcular un porcentaje.
+ */
+export function formatearPorcentaje(valor: number, total: number): string | null {
+  if (total === 0) return null
+  return formateadorPorcentaje.format(Math.abs(valor) / Math.abs(total))
+}
+
 export function formatearFecha(fecha: string): string {
   const [anio, mes, dia] = fecha.split('-')
   return `${dia}/${mes}/${anio}`

@@ -7,6 +7,7 @@ import {
   Landmark,
   Layers,
   Pencil,
+  PieChart,
   Tag,
   Tags,
   Wallet,
@@ -19,6 +20,7 @@ import { useTiendaCategorias } from '@/stores/categorias'
 import { useTiendaCuentas } from '@/stores/cuentas'
 import BotonesExportarTabla from './BotonesExportarTabla.vue'
 import CabeceraOrdenable from './CabeceraOrdenable.vue'
+import GraficoCircularDistribucion from './GraficoCircularDistribucion.vue'
 import IconoAdjuntos from './IconoAdjuntos.vue'
 import PanelEdicionMovimiento from './PanelEdicionMovimiento.vue'
 import TablaMovimientosAgrupada from './TablaMovimientosAgrupada.vue'
@@ -54,6 +56,7 @@ const tiendaCuentas = useTiendaCuentas()
 const tiendaCategorias = useTiendaCategorias()
 const panelEdicion = ref<InstanceType<typeof PanelEdicionMovimiento> | null>(null)
 const agrupadoPorCategoria = ref(false)
+const graficoCircularAbierto = ref(false)
 
 onMounted(() => {
   if (Object.keys(tiendaAdjuntos.conteos).length === 0) tiendaAdjuntos.cargarConteos()
@@ -103,6 +106,20 @@ const COLUMNAS_DETALLE = [
   'Saldo',
 ]
 
+// Los movimientos que recibe esta modal son siempre de un único signo (el
+// total gastado o el total ingresado), así que basta sumar el importe en
+// valor absoluto por categoría para obtener la distribución a representar.
+const distribucionPorCategoria = computed(() => {
+  const totales = new Map<number, number>()
+  for (const m of props.movimientos) {
+    totales.set(m.categoria_id, (totales.get(m.categoria_id) ?? 0) + Math.abs(Number(m.importe)))
+  }
+  return [...totales.entries()].map(([idCategoria, total]) => ({
+    nombre: nombreCategoria(idCategoria) || '(sin categoría)',
+    total,
+  }))
+})
+
 const filasParaExportar = computed(() =>
   filasOrdenadas.value.map((m) => [
     nombreCuenta(m.cuenta_id),
@@ -143,6 +160,16 @@ const filasParaExportar = computed(() =>
               :columnas="COLUMNAS_DETALLE"
               :filas="filasParaExportar"
             />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Ver distribución por categoría"
+              title="Ver distribución por categoría"
+              @click="graficoCircularAbierto = true"
+            >
+              <PieChart class="size-4 text-violet-600 dark:text-violet-400" />
+            </Button>
           </div>
         </div>
         <DialogDescription>
@@ -274,6 +301,18 @@ const filasParaExportar = computed(() =>
           </TableBody>
         </Table>
       </div>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog v-model:open="graficoCircularAbierto">
+    <DialogContent class="max-w-xl">
+      <DialogHeader>
+        <DialogTitle>Distribución por categoría — {{ titulo }}</DialogTitle>
+        <DialogDescription>
+          Porcentaje que supone cada categoría sobre el {{ titulo.toLowerCase() }}.
+        </DialogDescription>
+      </DialogHeader>
+      <GraficoCircularDistribucion :items="distribucionPorCategoria" />
     </DialogContent>
   </Dialog>
 </template>

@@ -141,8 +141,12 @@ describe('TablaMovimientosAgrupada', () => {
     const wrapper = montar({ movimientos: soloIngresos })
 
     const filaCategoria = wrapper.get('button[aria-expanded]')
-    expect(filaCategoria.findAll('.tabular-nums')).toHaveLength(1)
+    // El importe y, junto a él, el % que supone sobre el total (en este caso
+    // el único ingreso, un 100%).
+    expect(filaCategoria.findAll('.tabular-nums')).toHaveLength(2)
     expect(filaCategoria.text()).toContain(formatearImporte(1500))
+    expect(filaCategoria.text()).toContain('100,0')
+    expect(filaCategoria.text()).toContain('%')
   })
 
   async function expandirAlimentacionSupermercado(wrapper: ReturnType<typeof montar>) {

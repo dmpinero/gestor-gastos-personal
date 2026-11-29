@@ -22,6 +22,7 @@ import BotonesExportarTabla from './BotonesExportarTabla.vue'
 import CabeceraOrdenable from './CabeceraOrdenable.vue'
 import GraficoCircularDistribucion from './GraficoCircularDistribucion.vue'
 import IconoAdjuntos from './IconoAdjuntos.vue'
+import IconoComentario from './IconoComentario.vue'
 import PanelEdicionMovimiento from './PanelEdicionMovimiento.vue'
 import TablaMovimientosAgrupada from './TablaMovimientosAgrupada.vue'
 import { Button } from '@/componentes/ui/button'
@@ -288,6 +289,7 @@ const filasParaExportar = computed(() =>
                 formatearImporte(movimiento.saldo)
               }}</TableCell>
               <TableCell class="text-right">
+                <IconoComentario :comentario="movimiento.comentario" />
                 <Button
                   variant="ghost"
                   size="icon"

@@ -2,6 +2,7 @@
 import { Pencil } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import type { DuplicadoDetectado, Movimiento } from '@/api/tipos'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import PanelEdicionMovimiento from '@/componentes/compartido/PanelEdicionMovimiento.vue'
 import { Button } from '@/componentes/ui/button'
 import {
@@ -155,6 +156,7 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
                   formatearImporte(duplicado.movimiento_existente.saldo)
                 }}</TableCell>
                 <TableCell class="text-right">
+                  <IconoComentario :comentario="duplicado.movimiento_existente.comentario" />
                   <Button
                     variant="ghost"
                     size="icon"

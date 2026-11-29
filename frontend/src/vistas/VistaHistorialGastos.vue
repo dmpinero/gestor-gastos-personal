@@ -31,6 +31,7 @@ import BotonesExportarTabla from '@/componentes/compartido/BotonesExportarTabla.
 import CabeceraOrdenable from '@/componentes/compartido/CabeceraOrdenable.vue'
 import GraficoEvolucion from '@/componentes/compartido/GraficoEvolucion.vue'
 import IconoAdjuntos from '@/componentes/compartido/IconoAdjuntos.vue'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import IconoOrigenPdf from '@/componentes/compartido/IconoOrigenPdf.vue'
 import PanelEdicionMovimiento from '@/componentes/compartido/PanelEdicionMovimiento.vue'
 import SelectorTamanoPagina from '@/componentes/compartido/SelectorTamanoPagina.vue'
@@ -572,6 +573,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                   <TableCell>{{ formatearImporte(movimiento.importe) }}</TableCell>
                   <TableCell>{{ formatearImporte(movimiento.saldo) }}</TableCell>
                   <TableCell class="text-right">
+                    <IconoComentario :comentario="movimiento.comentario" />
                     <Button
                       variant="ghost"
                       size="icon"

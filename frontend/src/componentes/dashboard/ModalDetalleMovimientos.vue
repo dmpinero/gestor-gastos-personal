@@ -8,6 +8,7 @@ import { useTiendaAdjuntos } from '@/stores/adjuntos'
 import BotonesExportarTabla from '@/componentes/compartido/BotonesExportarTabla.vue'
 import CabeceraOrdenable from '@/componentes/compartido/CabeceraOrdenable.vue'
 import IconoAdjuntos from '@/componentes/compartido/IconoAdjuntos.vue'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import PanelEdicionMovimiento from '@/componentes/compartido/PanelEdicionMovimiento.vue'
 import { Button } from '@/componentes/ui/button'
 import {
@@ -173,6 +174,7 @@ function aMovimiento(m: MovimientoDeCategoria): Movimiento {
                 formatearImporte(movimiento.importe)
               }}</TableCell>
               <TableCell class="text-right">
+                <IconoComentario :comentario="movimiento.comentario" />
                 <Button
                   variant="ghost"
                   size="icon"

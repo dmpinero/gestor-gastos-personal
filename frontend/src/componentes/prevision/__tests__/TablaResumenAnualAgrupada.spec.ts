@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { FilaResumenAnual } from '@/api/tipos'
 import { formatearImporte } from '@/lib/formato'
 import { useTiendaCategorias } from '@/stores/categorias'
@@ -16,7 +16,7 @@ function crearFila(datos: Partial<FilaResumenAnual> = {}): FilaResumenAnual {
     valores: Array.from({ length: 12 }, (_, indice) => ({
       mes: indice + 1,
       importe: '-9.99',
-      origen: 'previsto' as const,
+      origen: 'real' as const,
     })),
     cancelado: false,
     ...datos,
@@ -40,6 +40,9 @@ function montar(props: { titulo: string; filas: FilaResumenAnual[]; mensajeVacio
 }
 
 describe('TablaResumenAnualAgrupada', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
   it('sin filas, muestra el mensaje vacío', () => {
     const wrapper = montar({ titulo: 'Gastos', filas: [], mensajeVacio: 'Nada que mostrar' })
     expect(wrapper.text()).toContain('Nada que mostrar')
@@ -95,6 +98,45 @@ describe('TablaResumenAnualAgrupada', () => {
     // Un único concepto de -9,99 €/mes durante los 12 meses: la media
     // mensual anual de la categoría coincide con el propio importe mensual.
     expect(wrapper.text()).toContain(`${formatearImporte(-9.99)}/mes`)
+  })
+
+  it('la media y la distribución ignoran los meses "previsto" (en gris), solo cuentan real/ajustado', async () => {
+    const soloPrevisto = crearFila({
+      concepto_id: 1,
+      categoria_id: 100,
+      nombre: 'Seguro anual',
+      valores: Array.from({ length: 12 }, (_, indice) => ({
+        mes: indice + 1,
+        importe: '-120.00',
+        origen: 'previsto' as const,
+      })),
+    })
+    const conUnMesReal = crearFila({
+      concepto_id: 2,
+      categoria_id: 100,
+      nombre: 'Netflix',
+      valores: Array.from({ length: 12 }, (_, indice) => ({
+        mes: indice + 1,
+        importe: '-12.00',
+        origen: indice === 0 ? ('real' as const) : ('previsto' as const),
+      })),
+    })
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [soloPrevisto, conUnMesReal],
+      mensajeVacio: 'Vacío',
+    })
+
+    // Media: solo el único mes real de Netflix (-12,00 €) entra en el
+    // cálculo, repartido entre los 12 meses del año: -1,00 €/mes.
+    expect(wrapper.text()).toContain(`${formatearImporte(-1)}/mes`)
+
+    await wrapper.get('button[aria-label="Ver distribución de conceptos"]').trigger('click')
+    const dialogo = document.body.querySelector('[role="dialog"]')
+    expect(dialogo?.textContent).toContain('Netflix')
+    // "Seguro anual" no tiene ningún mes real/ajustado: queda fuera del
+    // gráfico de distribución por completo.
+    expect(dialogo?.textContent).not.toContain('Seguro anual')
   })
 
   it('el icono de distribución abre un diálogo con los conceptos de esa categoría', async () => {

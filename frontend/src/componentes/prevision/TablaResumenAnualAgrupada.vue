@@ -52,14 +52,18 @@ function alternarCategoria(idCategoria: number): void {
   categoriasAbiertas.value = nuevo
 }
 
-// Media mensual del año para la categoría (el propio totalAnual ya sale del
-// año completo, 12 meses, tanto si hay datos reales como si son previstos).
-function mediaAnual(totalAnual: string): string {
-  return (Number(totalAnual) / 12).toFixed(2)
+// Solo cuenta los meses con importe real o ajustado (en rojo/color): los
+// previstos (en gris, una mera estimación para cuando todavía no hay datos
+// reales) no deben inflar ni la media ni el peso de cada concepto.
+function totalConfirmadoConcepto(fila: FilaResumenAnual): number {
+  return fila.valores
+    .filter((valor) => valor.origen !== 'previsto')
+    .reduce((suma, valor) => suma + Number(valor.importe), 0)
 }
 
-function totalAnualConcepto(fila: FilaResumenAnual): number {
-  return fila.valores.reduce((suma, valor) => suma + Number(valor.importe), 0)
+function mediaAnual(filas: FilaResumenAnual[]): string {
+  const total = filas.reduce((suma, fila) => suma + totalConfirmadoConcepto(fila), 0)
+  return (total / 12).toFixed(2)
 }
 
 const grupoParaGrafico = ref<{ nombre: string; filas: FilaResumenAnual[] } | null>(null)
@@ -68,7 +72,7 @@ const distribucionGrupo = computed(() => {
   if (!grupoParaGrafico.value) return []
   return grupoParaGrafico.value.filas.map((fila) => ({
     nombre: fila.nombre,
-    total: Math.abs(totalAnualConcepto(fila)),
+    total: Math.abs(totalConfirmadoConcepto(fila)),
   }))
 })
 </script>
@@ -104,7 +108,7 @@ const distribucionGrupo = computed(() => {
             <span
               class="text-muted-foreground w-28 shrink-0 text-right text-sm tabular-nums"
               :title="`Media mensual ${anio}`"
-              >{{ formatearImporte(mediaAnual(grupo.totalAnual)) }}/mes</span
+              >{{ formatearImporte(mediaAnual(grupo.filas)) }}/mes</span
             >
             <span class="text-muted-foreground w-24 shrink-0 text-right text-sm"
               >{{ grupo.filas.length }} concepto{{ grupo.filas.length === 1 ? '' : 's' }}</span

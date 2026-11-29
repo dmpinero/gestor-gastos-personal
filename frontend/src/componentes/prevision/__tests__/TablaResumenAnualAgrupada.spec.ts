@@ -35,6 +35,7 @@ function montar(props: { titulo: string; filas: FilaResumenAnual[]; mensajeVacio
   return mount(TablaResumenAnualAgrupada, {
     global: { plugins: [pinia] },
     props: { anio: 2026, ...props },
+    attachTo: document.body,
   })
 }
 
@@ -82,6 +83,48 @@ describe('TablaResumenAnualAgrupada', () => {
     expect(tabla.exists()).toBe(true)
     expect(tabla.text()).toContain('Amazon Prime')
     expect(tabla.text()).not.toContain('Supermercado')
+  })
+
+  it('muestra la media mensual anual de la categoría junto al total', () => {
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila({ concepto_id: 1, categoria_id: 100 })],
+      mensajeVacio: 'Vacío',
+    })
+
+    // Un único concepto de -9,99 €/mes durante los 12 meses: la media
+    // mensual anual de la categoría coincide con el propio importe mensual.
+    expect(wrapper.text()).toContain(`${formatearImporte(-9.99)}/mes`)
+  })
+
+  it('el icono de distribución abre un diálogo con los conceptos de esa categoría', async () => {
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [
+        crearFila({ concepto_id: 1, categoria_id: 100, nombre: 'Amazon Prime' }),
+        crearFila({ concepto_id: 2, categoria_id: 200, nombre: 'Supermercado' }),
+      ],
+      mensajeVacio: 'Vacío',
+    })
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+
+    const botonesDistribucion = wrapper.findAll(
+      'button[aria-label="Ver distribución de conceptos"]',
+    )
+    expect(botonesDistribucion).toHaveLength(2)
+    const filaSuscripciones = wrapper
+      .findAll('.overflow-hidden.rounded-lg.border')
+      .find((f) => f.text().includes('Suscripciones'))!
+    await filaSuscripciones
+      .get('button[aria-label="Ver distribución de conceptos"]')
+      .trigger('click')
+
+    const dialogo = document.body.querySelector('[role="dialog"]')
+    expect(dialogo).not.toBeNull()
+    expect(dialogo?.textContent).toContain('Suscripciones')
+    expect(dialogo?.textContent).toContain('Amazon Prime')
+    expect(dialogo?.textContent).not.toContain('Supermercado')
   })
 
   it('editar-celda dentro de una categoría expandida se reenvía tal cual', async () => {

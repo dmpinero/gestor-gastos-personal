@@ -79,7 +79,7 @@ describe('BuscadorGlobal', () => {
     mockearClienteApi([crearMovimiento()])
     const wrapper = montar()
 
-    await wrapper.get('button[aria-label="Buscar en toda la aplicación"]').trigger('click')
+    await wrapper.get('button[aria-label="Buscador global"]').trigger('click')
     await wrapper.vm.$nextTick()
     await Promise.resolve()
 
@@ -97,7 +97,7 @@ describe('BuscadorGlobal', () => {
       }),
     ])
     const wrapper = montar()
-    await wrapper.get('button[aria-label="Buscar en toda la aplicación"]').trigger('click')
+    await wrapper.get('button[aria-label="Buscador global"]').trigger('click')
     await Promise.resolve()
     await nextTick()
 
@@ -116,7 +116,7 @@ describe('BuscadorGlobal', () => {
   it('sin coincidencias, muestra "Sin resultados."', async () => {
     mockearClienteApi([crearMovimiento({ descripcion: 'Recibo luz' })])
     const wrapper = montar()
-    await wrapper.get('button[aria-label="Buscar en toda la aplicación"]').trigger('click')
+    await wrapper.get('button[aria-label="Buscador global"]').trigger('click')
     await Promise.resolve()
     await nextTick()
 

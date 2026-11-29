@@ -71,8 +71,22 @@ function totalConfirmadoGrupo(filas: FilaResumenAnual[]): number {
   return filas.reduce((suma, fila) => suma + totalConfirmadoConcepto(fila), 0)
 }
 
+const hoy = new Date()
+const anioActual = hoy.getFullYear()
+const mesActual = hoy.getMonth() + 1
+
+// Meses "transcurridos" del año mostrado, para repartir la media solo
+// entre los que ya han empezado: un año anterior al actual ya pasó
+// entero (12); en el año en curso, tantos como el mes actual (p. ej. 11
+// el 29 de noviembre, ya 12 el 1 de diciembre); un año futuro, al no
+// haber empezado ninguno, se trata igual que uno ya cerrado (12), al no
+// haber una base parcial razonable con la que repartir.
+function mesesTranscurridos(anio: number): number {
+  return anio === anioActual ? mesActual : 12
+}
+
 function mediaAnual(filas: FilaResumenAnual[]): string {
-  return (totalConfirmadoGrupo(filas) / 12).toFixed(2)
+  return (totalConfirmadoGrupo(filas) / mesesTranscurridos(props.anio)).toFixed(2)
 }
 
 const grupoParaGrafico = ref<{ nombre: string; filas: FilaResumenAnual[] } | null>(null)

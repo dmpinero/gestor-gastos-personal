@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FilaResumenAnual } from '@/api/tipos'
 import { formatearImporte } from '@/lib/formato'
 import { useTiendaCategorias } from '@/stores/categorias'
@@ -23,7 +23,12 @@ function crearFila(datos: Partial<FilaResumenAnual> = {}): FilaResumenAnual {
   }
 }
 
-function montar(props: { titulo: string; filas: FilaResumenAnual[]; mensajeVacio: string }) {
+function montar(props: {
+  titulo: string
+  filas: FilaResumenAnual[]
+  mensajeVacio: string
+  anio?: number
+}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const tiendaCategorias = useTiendaCategorias()
@@ -42,6 +47,10 @@ function montar(props: { titulo: string; filas: FilaResumenAnual[]; mensajeVacio
 describe('TablaResumenAnualAgrupada', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
   it('sin filas, muestra el mensaje vacío', () => {
     const wrapper = montar({ titulo: 'Gastos', filas: [], mensajeVacio: 'Nada que mostrar' })
@@ -89,6 +98,9 @@ describe('TablaResumenAnualAgrupada', () => {
   })
 
   it('muestra la media mensual anual de la categoría junto al total', () => {
+    // Año 2026 ya cerrado (estamos en 2027): se reparte entre los 12 meses.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2027-01-15'))
     const wrapper = montar({
       titulo: 'Gastos',
       filas: [crearFila({ concepto_id: 1, categoria_id: 100 })],
@@ -98,9 +110,59 @@ describe('TablaResumenAnualAgrupada', () => {
     // Un único concepto de -9,99 €/mes durante los 12 meses: la media
     // mensual anual de la categoría coincide con el propio importe mensual.
     expect(wrapper.text()).toContain(`${formatearImporte(-9.99)}/mes`)
+    vi.useRealTimers()
+  })
+
+  it('en un año anterior al actual, la media siempre se reparte entre los 12 meses', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15'))
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila({ concepto_id: 1, categoria_id: 100 })],
+      mensajeVacio: 'Vacío',
+      anio: 2025,
+    })
+
+    expect(wrapper.text()).toContain(`${formatearImporte(-9.99)}/mes`)
+    vi.useRealTimers()
+  })
+
+  it('en el año en curso, la media se reparte solo entre los meses ya transcurridos', () => {
+    // 29 de noviembre: noviembre cuenta, diciembre todavía no ha llegado.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-29'))
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila({ concepto_id: 1, categoria_id: 100 })],
+      mensajeVacio: 'Vacío',
+      anio: 2026,
+    })
+
+    // -9,99 €/mes durante 12 meses = -119,88 € de total confirmado,
+    // repartido entre 11 meses transcurridos: -10,90 €/mes.
+    expect(wrapper.text()).toContain(`${formatearImporte(-10.9)}/mes`)
+    vi.useRealTimers()
+  })
+
+  it('el 1 de diciembre, diciembre ya cuenta en el reparto de la media', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-01'))
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila({ concepto_id: 1, categoria_id: 100 })],
+      mensajeVacio: 'Vacío',
+      anio: 2026,
+    })
+
+    expect(wrapper.text()).toContain(`${formatearImporte(-9.99)}/mes`)
+    vi.useRealTimers()
   })
 
   it('el total, la media y la distribución ignoran los meses "previsto" (en gris), solo cuentan real/ajustado', async () => {
+    // Año 2026 ya cerrado (estamos en 2027): la media se reparte entre los
+    // 12 meses, no según el mes en curso.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2027-01-15'))
     const soloPrevisto = crearFila({
       concepto_id: 1,
       categoria_id: 100,

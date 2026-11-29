@@ -100,7 +100,7 @@ describe('TablaResumenAnualAgrupada', () => {
     expect(wrapper.text()).toContain(`${formatearImporte(-9.99)}/mes`)
   })
 
-  it('la media y la distribución ignoran los meses "previsto" (en gris), solo cuentan real/ajustado', async () => {
+  it('el total, la media y la distribución ignoran los meses "previsto" (en gris), solo cuentan real/ajustado', async () => {
     const soloPrevisto = crearFila({
       concepto_id: 1,
       categoria_id: 100,
@@ -127,8 +127,10 @@ describe('TablaResumenAnualAgrupada', () => {
       mensajeVacio: 'Vacío',
     })
 
-    // Media: solo el único mes real de Netflix (-12,00 €) entra en el
-    // cálculo, repartido entre los 12 meses del año: -1,00 €/mes.
+    // Total: solo el único mes real de Netflix (-12,00 €) cuenta; los 11
+    // previstos de Netflix y los 12 de Seguro anual quedan fuera.
+    expect(wrapper.text()).toContain(formatearImporte(-12))
+    // Media: ese mismo total repartido entre los 12 meses del año: -1,00 €/mes.
     expect(wrapper.text()).toContain(`${formatearImporte(-1)}/mes`)
 
     await wrapper.get('button[aria-label="Ver distribución de conceptos"]').trigger('click')

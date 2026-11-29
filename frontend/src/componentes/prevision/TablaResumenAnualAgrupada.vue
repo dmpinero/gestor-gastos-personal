@@ -61,9 +61,18 @@ function totalConfirmadoConcepto(fila: FilaResumenAnual): number {
     .reduce((suma, valor) => suma + Number(valor.importe), 0)
 }
 
+// Total de la categoría contando solo lo confirmado (real/ajustado): el
+// que se muestra junto a la media y alimenta el gráfico de distribución,
+// para que los tres sean coherentes entre sí. Es distinto de
+// grupo.totalAnual (que sí incluye lo previsto) y de grupo.totalesPorMes
+// (que alimenta la fila "Total" de la tabla de conceptos expandida,
+// igual que en el resto de la aplicación): esos dos no se tocan.
+function totalConfirmadoGrupo(filas: FilaResumenAnual[]): number {
+  return filas.reduce((suma, fila) => suma + totalConfirmadoConcepto(fila), 0)
+}
+
 function mediaAnual(filas: FilaResumenAnual[]): string {
-  const total = filas.reduce((suma, fila) => suma + totalConfirmadoConcepto(fila), 0)
-  return (total / 12).toFixed(2)
+  return (totalConfirmadoGrupo(filas) / 12).toFixed(2)
 }
 
 const grupoParaGrafico = ref<{ nombre: string; filas: FilaResumenAnual[] } | null>(null)
@@ -101,9 +110,9 @@ const distribucionGrupo = computed(() => {
             <span class="flex-1 truncate font-medium">{{ grupo.nombre }}</span>
             <span
               class="w-28 shrink-0 text-right text-sm tabular-nums"
-              :class="claseColorImporte(grupo.totalAnual)"
-              :title="`Total ${anio}`"
-              >{{ formatearImporte(grupo.totalAnual) }}</span
+              :class="claseColorImporte(totalConfirmadoGrupo(grupo.filas))"
+              :title="`Total ${anio} (solo real/ajustado)`"
+              >{{ formatearImporte(totalConfirmadoGrupo(grupo.filas)) }}</span
             >
             <span
               class="text-muted-foreground w-28 shrink-0 text-right text-sm tabular-nums"

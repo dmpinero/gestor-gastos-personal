@@ -46,6 +46,7 @@ describe('VistaImportarExcel — tour guiado', () => {
       '[data-tour="nav-importar"]',
       '[data-tour="importar-movimientos"]',
       '[data-tour="importar-conceptos"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

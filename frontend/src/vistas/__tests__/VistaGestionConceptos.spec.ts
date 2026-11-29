@@ -50,6 +50,7 @@ describe('VistaGestionConceptos — tour guiado', () => {
       '[data-tour="conceptos-sin-asociar"]',
       '[data-tour="conceptos-tabla-asociaciones"]',
       '[data-tour="conceptos-tabla-asociaciones-descripcion"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

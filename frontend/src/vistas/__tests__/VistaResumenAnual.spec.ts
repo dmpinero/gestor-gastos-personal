@@ -90,6 +90,7 @@ describe('VistaResumenAnual — tour guiado', () => {
       '[data-tour="resumen-anual-buscar"]',
       '[data-tour="resumen-anual-agrupar"]',
       '[data-tour="resumen-anual-tablas"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

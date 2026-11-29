@@ -114,6 +114,7 @@ function alGuardar(movimiento: Movimiento): void {
         size="icon"
         aria-label="Buscar en toda la aplicación"
         title="Buscar en toda la aplicación"
+        data-tour="buscador-global"
       >
         <Search class="size-4" />
       </Button>

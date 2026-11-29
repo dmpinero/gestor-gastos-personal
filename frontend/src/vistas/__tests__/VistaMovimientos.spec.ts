@@ -95,6 +95,7 @@ describe('VistaMovimientos — tour guiado', () => {
       '[data-tour="movimientos-barra-seleccion"]',
       '[data-tour="movimientos-tabla"]',
       '[data-tour="movimientos-paginacion"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

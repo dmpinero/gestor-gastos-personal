@@ -60,6 +60,7 @@ describe('VistaCategorias — tour guiado', () => {
       '[data-tour="categorias-seleccion"]',
       '[data-tour="categorias-barra-seleccion"]',
       '[data-tour="categorias-tarjeta"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

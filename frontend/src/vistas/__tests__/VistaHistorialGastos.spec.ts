@@ -90,6 +90,7 @@ describe('VistaHistorialGastos — tour guiado', () => {
     const pasosPagina = config?.steps?.filter(
       (paso) =>
         paso.element !== '[data-tour="nav-historial"]' &&
+        paso.element !== '[data-tour="buscador-global"]' &&
         paso.element !== '[data-tour="conmutador-tema"]' &&
         paso.element !== '[data-tour="boton-manual-usuario"]',
     )
@@ -117,6 +118,7 @@ describe('VistaHistorialGastos — tour guiado', () => {
       '[data-tour="historial-filtros"]',
       '[data-tour="historial-resultados"]',
       '[data-tour="historial-tabla"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

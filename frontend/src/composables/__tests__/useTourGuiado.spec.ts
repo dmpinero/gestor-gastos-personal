@@ -42,6 +42,7 @@ describe('useTourGuiado', () => {
     const config = driverMock.mock.calls[0]?.[0]
     expect(config?.steps?.map((paso) => paso.element)).toEqual([
       '[data-tour="nav-dashboard"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])
@@ -59,6 +60,7 @@ describe('useTourGuiado', () => {
     expect(config?.steps?.map((paso) => paso.element)).toEqual([
       '[data-tour="nav-dashboard"]',
       '[data-tour="paso-x"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])
@@ -75,7 +77,7 @@ describe('useTourGuiado', () => {
     iniciar()
 
     const config = driverMock.mock.calls[0]?.[0]
-    expect(config?.steps).toHaveLength(3)
+    expect(config?.steps).toHaveLength(4)
   })
 
   it.each([

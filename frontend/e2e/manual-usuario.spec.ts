@@ -44,6 +44,7 @@ test('en el Dashboard, tras la orientación recorre sus tarjetas y termina con t
     'Saldo por cuenta',
     'Gastos por categoría',
     'Ingresos por categoría',
+    'Buscador global',
     'Tema claro/oscuro',
     'Ayuda',
   ]

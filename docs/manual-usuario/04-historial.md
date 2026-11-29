@@ -35,9 +35,11 @@ libre.
 
 ### Resultados
 
-Igual que en Movimientos: tamaño de página, agrupar/desagrupar, exportar a
-Excel o PDF, y la tabla de movimientos con iconos para editar (lápiz) y ver
-adjuntos (clip, si el movimiento tiene alguno).
+Igual que en Movimientos: tamaño de página, agrupar/desagrupar (con el %
+de cada categoría/subcategoría sobre el total al agrupar), exportar a
+Excel o PDF, y la tabla de movimientos con iconos para editar (lápiz), ver
+el comentario (si tiene) y ver adjuntos (clip, si el movimiento tiene
+alguno).
 
 ## Notas
 

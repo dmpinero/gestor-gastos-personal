@@ -31,7 +31,9 @@ o `.pdf` — se pueden mezclar formatos en la misma subida. Al pulsar
 Tras importar con éxito, aparece un resumen con cuántos movimientos se
 dieron de alta y cuántos se omitieron por estar ya duplicados (misma
 cuenta, fecha e importe). Si hay duplicados dudosos, se abre una
-comparación lado a lado para decidir caso a caso.
+comparación lado a lado para decidir caso a caso: el movimiento del
+fichero frente al ya existente, con iconos para editar este último y ver
+su comentario (si tiene).
 
 ### Importar conceptos previstos
 

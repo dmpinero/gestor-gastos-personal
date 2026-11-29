@@ -25,7 +25,10 @@ la edición del movimiento.
 
 - **Saldo**: el saldo resultante de los movimientos filtrados.
 - **Total gastado / Total ingresado**: con un enlace "Detalles" a la lista
-  de movimientos que los componen.
+  de movimientos que los componen. Dentro de esa ventana se puede alternar
+  a una vista **agrupada por categoría** (con el % que supone cada
+  categoría/subcategoría sobre el total), y abrir un **gráfico circular**
+  con la distribución por categoría (icono junto a "Exportar a PDF").
 - **Evolución de gastos** y **Evolución de ingresos**: gráficos mensuales,
   con 4 tipos intercambiables (barras, líneas, área, circular).
 - **Evolución de gastos vs ingresos**: el mismo gráfico pero comparando
@@ -50,15 +53,17 @@ vez.
 
 - Tamaño de página configurable y paginación.
 - **"Agrupar por categoría"**: alterna entre la tabla plana y una vista
-  agrupada por categoría/subcategoría.
+  agrupada por categoría/subcategoría, con el % que supone cada una sobre
+  el total de gasto o de ingreso.
 - **Exportar**: descarga la tabla (ya filtrada) a Excel o PDF.
 - **Selección múltiple**: marca varios movimientos a la vez; al marcar
   alguno aparece una barra de acciones en bloque para cambiarles la
   categoría o eliminarlos juntos.
 - **Tabla**: ordenable por columnas; cada fila tiene iconos para editar o
-  eliminar. Un icono junto a la descripción indica que el movimiento se
-  importó desde un PDF; el icono de clip (si aparece) abre los adjuntos del
-  movimiento.
+  eliminar, y uno más junto a editar para ver el comentario (si el
+  movimiento tiene). Un icono junto a la descripción indica que el
+  movimiento se importó desde un PDF; el icono de clip (si aparece) abre
+  los adjuntos del movimiento.
 
 ![Filtros y tabla de resultados](capturas/02-movimientos-filtros-tabla.jpg)
 

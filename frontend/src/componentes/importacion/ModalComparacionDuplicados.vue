@@ -78,7 +78,7 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
     <DialogTrigger as-child>
       <Button variant="outline" size="sm">Ver duplicados ({{ duplicados.length }})</Button>
     </DialogTrigger>
-    <DialogContent class="flex max-h-[85vh] max-w-4xl flex-col">
+    <DialogContent class="flex max-h-[85vh] max-w-5xl flex-col">
       <DialogHeader class="shrink-0">
         <DialogTitle>Movimientos omitidos por duplicado</DialogTitle>
         <DialogDescription>
@@ -105,7 +105,7 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
                 <TableHead class="w-[25%] whitespace-normal">Descripción</TableHead>
                 <TableHead class="w-[9%] text-right whitespace-normal">Importe</TableHead>
                 <TableHead class="w-[9%] text-right whitespace-normal">Saldo</TableHead>
-                <TableHead class="w-9"></TableHead>
+                <TableHead class="w-20"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

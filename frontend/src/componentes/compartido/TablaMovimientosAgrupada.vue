@@ -242,7 +242,7 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
                 <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
                 <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
                 <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
-                <TableHead class="w-9"></TableHead>
+                <TableHead class="w-20"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -141,7 +141,7 @@ const filasParaExportar = computed(() =>
         <Button variant="link" class="h-auto shrink-0 p-0 text-xs">Detalles</Button>
       </slot>
     </DialogTrigger>
-    <DialogContent class="flex max-h-[85vh] max-w-5xl flex-col">
+    <DialogContent class="flex max-h-[85vh] max-w-6xl flex-col">
       <DialogHeader class="shrink-0">
         <div class="flex items-center justify-between gap-4 pr-6">
           <DialogTitle>{{ titulo }}</DialogTitle>
@@ -191,7 +191,7 @@ const filasParaExportar = computed(() =>
         <Table class="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead class="w-[13%] whitespace-normal">
+              <TableHead class="w-[12%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Landmark"
                   color-icono="text-indigo-500"
@@ -201,7 +201,7 @@ const filasParaExportar = computed(() =>
                   >Cuenta</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[11%] whitespace-normal">
+              <TableHead class="w-[10%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="CalendarDays"
                   color-icono="text-blue-500"
@@ -211,7 +211,7 @@ const filasParaExportar = computed(() =>
                   >Fecha</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[27%] whitespace-normal">
+              <TableHead class="w-[25%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="FileText"
                   color-icono="text-slate-500"
@@ -221,7 +221,7 @@ const filasParaExportar = computed(() =>
                   >Descripción</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[15%] whitespace-normal">
+              <TableHead class="w-[14%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Tag"
                   color-icono="text-violet-500"
@@ -231,7 +231,7 @@ const filasParaExportar = computed(() =>
                   >Categoría</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[16%] whitespace-normal">
+              <TableHead class="w-[15%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Tags"
                   color-icono="text-rose-500"
@@ -241,7 +241,7 @@ const filasParaExportar = computed(() =>
                   >Subcategoría</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[9%] text-right whitespace-normal">
+              <TableHead class="w-[8%] text-right whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Euro"
                   color-icono="text-amber-500"
@@ -251,7 +251,7 @@ const filasParaExportar = computed(() =>
                   >Importe</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[9%] text-right whitespace-normal">
+              <TableHead class="w-[8%] text-right whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Wallet"
                   color-icono="text-teal-500"
@@ -261,7 +261,7 @@ const filasParaExportar = computed(() =>
                   >Saldo</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-9"></TableHead>
+              <TableHead class="w-20"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -502,7 +502,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                       >Categoría</CabeceraOrdenable
                     >
                   </TableHead>
-                  <TableHead class="w-[15%] whitespace-normal">
+                  <TableHead class="w-[13%] whitespace-normal">
                     <CabeceraOrdenable
                       :icono="Tags"
                       color-icono="text-rose-500"
@@ -512,7 +512,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                       >Subcategoría</CabeceraOrdenable
                     >
                   </TableHead>
-                  <TableHead class="w-[22%] whitespace-normal">
+                  <TableHead class="w-[18%] whitespace-normal">
                     <CabeceraOrdenable
                       :icono="FileText"
                       color-icono="text-slate-500"
@@ -542,7 +542,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                       >Saldo</CabeceraOrdenable
                     >
                   </TableHead>
-                  <TableHead class="w-9"></TableHead>
+                  <TableHead class="w-20"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

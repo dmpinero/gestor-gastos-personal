@@ -123,7 +123,7 @@ function aMovimiento(m: MovimientoDeCategoria): Movimiento {
                   >Fecha</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[35%] whitespace-normal">
+              <TableHead class="w-[30%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="FileText"
                   color-icono="text-slate-500"
@@ -133,8 +133,8 @@ function aMovimiento(m: MovimientoDeCategoria): Movimiento {
                   >Descripción</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[20%] whitespace-normal">Categoría</TableHead>
-              <TableHead class="w-[20%] whitespace-normal">
+              <TableHead class="w-[18%] whitespace-normal">Categoría</TableHead>
+              <TableHead class="w-[18%] whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Tags"
                   color-icono="text-rose-500"
@@ -144,7 +144,7 @@ function aMovimiento(m: MovimientoDeCategoria): Movimiento {
                   >Subcategoría</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-[10%] text-right whitespace-normal">
+              <TableHead class="w-[9%] text-right whitespace-normal">
                 <CabeceraOrdenable
                   :icono="Euro"
                   color-icono="text-amber-500"
@@ -154,7 +154,7 @@ function aMovimiento(m: MovimientoDeCategoria): Movimiento {
                   >Importe</CabeceraOrdenable
                 >
               </TableHead>
-              <TableHead class="w-9"></TableHead>
+              <TableHead class="w-20"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

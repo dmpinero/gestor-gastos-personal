@@ -44,6 +44,7 @@ import FiltroRangoNumero from '@/componentes/compartido/FiltroRangoNumero.vue'
 import GraficoComparativoEvolucion from '@/componentes/compartido/GraficoComparativoEvolucion.vue'
 import GraficoEvolucion from '@/componentes/compartido/GraficoEvolucion.vue'
 import IconoAdjuntos from '@/componentes/compartido/IconoAdjuntos.vue'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import IconoOrigenPdf from '@/componentes/compartido/IconoOrigenPdf.vue'
 import DialogoCambiarCategoriaMasivo from '@/componentes/compartido/DialogoCambiarCategoriaMasivo.vue'
 import ModalListaMovimientos from '@/componentes/compartido/ModalListaMovimientos.vue'
@@ -1138,6 +1139,7 @@ useRegistrarTourPagina({
                 </TableCell>
                 <TableCell>{{ formatearImporte(movimiento.saldo) }}</TableCell>
                 <TableCell class="text-right">
+                  <IconoComentario :comentario="movimiento.comentario" />
                   <Button
                     variant="ghost"
                     size="icon"

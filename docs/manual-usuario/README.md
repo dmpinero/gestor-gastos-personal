@@ -8,6 +8,17 @@ qué se puede hacer en cada pantalla. Las capturas usan el conjunto de
 
 ![Menú lateral completo](capturas/00-menu-lateral.jpg)
 
+## Barra superior (en todas las pantallas)
+
+Junto al botón de ayuda y al de modo claro/oscuro, en la esquina superior
+derecha:
+
+- **Buscador global** (icono de lupa): abre una ventana con un buscador de
+  movimientos de **todas las cuentas**, no solo los de la pantalla en la
+  que estés. Filtra por descripción, comentario, cuenta, categoría,
+  subcategoría, fecha o importe, y permite editar directamente un
+  resultado (icono de lápiz) sin salir del buscador.
+
 ## Secciones de uso diario
 
 1. [Dashboard](01-dashboard.md)

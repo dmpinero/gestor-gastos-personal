@@ -15,6 +15,7 @@ import { useTiendaCategorias } from '@/stores/categorias'
 import { useTiendaCuentas } from '@/stores/cuentas'
 import BotonCopiarImporte from '@/componentes/compartido/BotonCopiarImporte.vue'
 import IconoAdjuntos from '@/componentes/compartido/IconoAdjuntos.vue'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import IconoOrigenPdf from '@/componentes/compartido/IconoOrigenPdf.vue'
 import { Button } from '@/componentes/ui/button'
 import { Checkbox } from '@/componentes/ui/checkbox'
@@ -241,7 +242,7 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
                 <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
                 <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
                 <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
-                <TableHead class="w-9"></TableHead>
+                <TableHead class="w-20"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -283,6 +284,7 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
                   formatearImporte(movimiento.saldo)
                 }}</TableCell>
                 <TableCell class="text-right">
+                  <IconoComentario :comentario="movimiento.comentario" />
                   <Button
                     variant="ghost"
                     size="icon"

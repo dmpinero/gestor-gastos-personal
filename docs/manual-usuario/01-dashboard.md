@@ -34,7 +34,8 @@ Pulsando **"Detalles"** se abre una ventana modal con la tabla completa de
 movimientos de esa categoría (fecha, descripción, categoría, subcategoría e
 importe), desde la que también se puede editar cada movimiento (icono de
 lápiz) o exportarlos a Excel/PDF (iconos junto al título), sin salir del
-Dashboard.
+Dashboard. Si un movimiento tiene comentario, aparece un icono adicional
+junto al de editar para verlo sin abrir la edición.
 
 ![Modal de detalle de una categoría](capturas/01-dashboard-detalles-categoria.jpg)
 

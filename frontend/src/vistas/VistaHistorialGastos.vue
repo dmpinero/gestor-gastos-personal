@@ -31,6 +31,7 @@ import BotonesExportarTabla from '@/componentes/compartido/BotonesExportarTabla.
 import CabeceraOrdenable from '@/componentes/compartido/CabeceraOrdenable.vue'
 import GraficoEvolucion from '@/componentes/compartido/GraficoEvolucion.vue'
 import IconoAdjuntos from '@/componentes/compartido/IconoAdjuntos.vue'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import IconoOrigenPdf from '@/componentes/compartido/IconoOrigenPdf.vue'
 import PanelEdicionMovimiento from '@/componentes/compartido/PanelEdicionMovimiento.vue'
 import SelectorTamanoPagina from '@/componentes/compartido/SelectorTamanoPagina.vue'
@@ -501,7 +502,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                       >Categoría</CabeceraOrdenable
                     >
                   </TableHead>
-                  <TableHead class="w-[15%] whitespace-normal">
+                  <TableHead class="w-[13%] whitespace-normal">
                     <CabeceraOrdenable
                       :icono="Tags"
                       color-icono="text-rose-500"
@@ -511,7 +512,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                       >Subcategoría</CabeceraOrdenable
                     >
                   </TableHead>
-                  <TableHead class="w-[22%] whitespace-normal">
+                  <TableHead class="w-[18%] whitespace-normal">
                     <CabeceraOrdenable
                       :icono="FileText"
                       color-icono="text-slate-500"
@@ -541,7 +542,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                       >Saldo</CabeceraOrdenable
                     >
                   </TableHead>
-                  <TableHead class="w-9"></TableHead>
+                  <TableHead class="w-20"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -572,6 +573,7 @@ useRegistrarTourPagina({ pasos: pasosTour })
                   <TableCell>{{ formatearImporte(movimiento.importe) }}</TableCell>
                   <TableCell>{{ formatearImporte(movimiento.saldo) }}</TableCell>
                   <TableCell class="text-right">
+                    <IconoComentario :comentario="movimiento.comentario" />
                     <Button
                       variant="ghost"
                       size="icon"

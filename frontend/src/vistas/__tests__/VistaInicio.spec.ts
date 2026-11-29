@@ -65,6 +65,7 @@ describe('VistaInicio', () => {
       '[data-tour="dashboard-saldos-cuenta"]',
       '[data-tour="dashboard-gastos-categoria"]',
       '[data-tour="dashboard-ingresos-categoria"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])
@@ -83,6 +84,7 @@ describe('VistaInicio', () => {
     expect(config?.steps?.map((paso) => paso.element)).toEqual([
       '[data-tour="nav-dashboard"]',
       undefined,
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

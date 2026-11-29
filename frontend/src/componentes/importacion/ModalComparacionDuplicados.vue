@@ -2,6 +2,7 @@
 import { Pencil } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import type { DuplicadoDetectado, Movimiento } from '@/api/tipos'
+import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
 import PanelEdicionMovimiento from '@/componentes/compartido/PanelEdicionMovimiento.vue'
 import { Button } from '@/componentes/ui/button'
 import {
@@ -77,7 +78,7 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
     <DialogTrigger as-child>
       <Button variant="outline" size="sm">Ver duplicados ({{ duplicados.length }})</Button>
     </DialogTrigger>
-    <DialogContent class="flex max-h-[85vh] max-w-4xl flex-col">
+    <DialogContent class="flex max-h-[85vh] max-w-5xl flex-col">
       <DialogHeader class="shrink-0">
         <DialogTitle>Movimientos omitidos por duplicado</DialogTitle>
         <DialogDescription>
@@ -104,7 +105,7 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
                 <TableHead class="w-[25%] whitespace-normal">Descripción</TableHead>
                 <TableHead class="w-[9%] text-right whitespace-normal">Importe</TableHead>
                 <TableHead class="w-[9%] text-right whitespace-normal">Saldo</TableHead>
-                <TableHead class="w-9"></TableHead>
+                <TableHead class="w-20"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -155,6 +156,7 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
                   formatearImporte(duplicado.movimiento_existente.saldo)
                 }}</TableCell>
                 <TableCell class="text-right">
+                  <IconoComentario :comentario="duplicado.movimiento_existente.comentario" />
                   <Button
                     variant="ghost"
                     size="icon"

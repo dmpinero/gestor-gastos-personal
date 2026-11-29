@@ -28,6 +28,7 @@ describe('VistaImportarBackup — tour guiado', () => {
     expect(config?.steps?.map((paso) => paso.element)).toEqual([
       '[data-tour="nav-backup"]',
       '[data-tour="importar-backup-accion"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

@@ -120,6 +120,14 @@ function pasoOrientacion(nombreRuta: string | null | undefined): DriveStep[] {
 
 const pasosCierre: DriveStep[] = [
   {
+    element: '[data-tour="buscador-global"]',
+    popover: {
+      title: 'Buscador global',
+      description:
+        'Busca movimientos de todas tus cuentas por descripción, comentario, categoría, subcategoría, fecha o importe, sin salir de la pantalla en la que estés.',
+    },
+  },
+  {
     element: '[data-tour="conmutador-tema"]',
     popover: {
       title: 'Tema claro/oscuro',

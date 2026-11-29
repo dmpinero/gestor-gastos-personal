@@ -75,6 +75,7 @@ const descripcionAccesible = computed(() =>
       width="160"
       height="160"
       role="img"
+      class="shrink-0"
       :aria-label="`Distribución por categoría: ${descripcionAccesible}`"
     >
       <circle
@@ -91,11 +92,11 @@ const descripcionAccesible = computed(() =>
         :fill="sector.color"
       />
     </svg>
-    <ul class="flex min-w-48 flex-col gap-1.5">
+    <ul class="flex min-w-0 flex-1 flex-col gap-1.5">
       <li
         v-for="(item, indice) in itemsOrdenados"
         :key="item.nombre"
-        class="flex items-center gap-2 text-sm"
+        class="flex min-w-0 items-center gap-2 text-sm"
       >
         <span
           class="size-2.5 shrink-0 rounded-full"

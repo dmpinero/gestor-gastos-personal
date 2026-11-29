@@ -74,6 +74,7 @@ describe('VistaCuentas — tour guiado', () => {
       '[data-tour="cuentas-exportar"]',
       '[data-tour="cuentas-tabla"]',
       '[data-tour="cuentas-paginacion"]',
+      '[data-tour="buscador-global"]',
       '[data-tour="conmutador-tema"]',
       '[data-tour="boton-manual-usuario"]',
     ])

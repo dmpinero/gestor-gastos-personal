@@ -66,12 +66,19 @@ propio estado). Útil para marcar visualmente una suscripción o gasto que
 ya no está vigente, sin perder su histórico.
 
 Los iconos de cada fila permiten editar el concepto, eliminarlo, o cargar
-su acumulado real para el año en curso.
+su acumulado real para el año en curso. Pasando el ratón por una celda con
+importe real aparece un icono de ojo ("Ver movimientos"): abre una ventana
+con los movimientos que componen ese importe ese mes, desde la que se
+puede editar cada uno (lápiz) o ver su comentario (icono adicional, si
+tiene).
 
 ### Agrupar por categoría
 
 Alterna entre ver todos los conceptos juntos (como en la captura) o
-agrupados por categoría, con el total de cada una colapsable.
+agrupados por categoría. Cada categoría, colapsable, muestra su total
+anual, la **media mensual** (total ÷ 12) y el número de conceptos, además
+de un icono de **gráfico circular** con el peso de cada concepto sobre el
+total anual de esa categoría.
 
 ## Notas
 

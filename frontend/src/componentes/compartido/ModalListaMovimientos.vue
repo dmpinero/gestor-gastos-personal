@@ -305,7 +305,7 @@ const filasParaExportar = computed(() =>
   </Dialog>
 
   <Dialog v-model:open="graficoCircularAbierto">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-3xl">
       <DialogHeader>
         <DialogTitle>Distribución por categoría — {{ titulo }}</DialogTitle>
         <DialogDescription>

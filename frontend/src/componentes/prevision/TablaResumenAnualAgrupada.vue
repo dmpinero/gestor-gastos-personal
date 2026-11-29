@@ -150,7 +150,7 @@ const distribucionGrupo = computed(() => {
       :open="grupoParaGrafico !== null"
       @update:open="(abierto) => !abierto && (grupoParaGrafico = null)"
     >
-      <DialogContent class="max-w-xl">
+      <DialogContent class="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Distribución de conceptos — {{ grupoParaGrafico?.nombre }}</DialogTitle>
           <DialogDescription>

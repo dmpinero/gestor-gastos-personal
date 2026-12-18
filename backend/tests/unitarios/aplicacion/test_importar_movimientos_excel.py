@@ -6,6 +6,7 @@ import pytest
 from gestor_gastos.aplicacion.importacion.importar_movimientos_excel import (
     ImportarMovimientosExcel,
 )
+from gestor_gastos.dominio.adjunto.buscador_tickets_mercadona import TicketMercadonaEncontrado
 from gestor_gastos.dominio.importacion.excepciones import CabeceraNoReconocidaError
 from gestor_gastos.dominio.importacion.valores import (
     CabeceraExcel,
@@ -22,6 +23,21 @@ from tests.unitarios.aplicacion.dobles import (
 )
 
 
+class _AsociadorTicketMercadonaFalso:
+    def __init__(
+        self, ticket: TicketMercadonaEncontrado | None = None, error: Exception | None = None
+    ) -> None:
+        self._ticket = ticket
+        self._error = error
+        self.llamadas: list[int] = []
+
+    def ejecutar(self, movimiento_id: int, fecha, importe) -> bool:
+        self.llamadas.append(movimiento_id)
+        if self._error is not None:
+            raise self._error
+        return self._ticket is not None
+
+
 def _fila(
     fecha,
     categoria="Alimentación",
@@ -29,6 +45,7 @@ def _fila(
     importe="-10.00",
     saldo="100.00",
     descripcion="Compra",
+    asociar_ticket_mercadona=False,
 ):
     return FilaMovimientoExcel(
         fecha_valor=fecha,
@@ -38,14 +55,17 @@ def _fila(
         comentario=None,
         importe=Decimal(importe),
         saldo=Decimal(saldo),
+        asociar_ticket_mercadona=asociar_ticket_mercadona,
     )
 
 
-def _construir_caso_de_uso(lector):
+def _construir_caso_de_uso(lector, asociador_ticket_mercadona=None):
     repo_cuentas = RepositorioCuentasFalso()
     repo_categorias = RepositorioCategoriasFalso()
     repo_movimientos = RepositorioMovimientosFalso()
-    caso_de_uso = ImportarMovimientosExcel(repo_cuentas, repo_categorias, repo_movimientos, lector)
+    caso_de_uso = ImportarMovimientosExcel(
+        repo_cuentas, repo_categorias, repo_movimientos, lector, asociador_ticket_mercadona
+    )
     return caso_de_uso, repo_cuentas, repo_categorias, repo_movimientos
 
 
@@ -223,3 +243,75 @@ def test_leer_propaga_el_error_del_lector_sin_empezar_a_procesar() -> None:
 
     with pytest.raises(CabeceraNoReconocidaError):
         caso_de_uso.leer(b"contenido", "movimientos.xlsx")
+
+
+def test_sin_asociador_configurado_el_checkbox_marcado_no_hace_nada() -> None:
+    datos = DatosExcelLeidos(
+        cabecera=CabeceraExcel(numero_cuenta="ES00 1234", titular=None),
+        filas=[_fila(datetime.date(2026, 1, 1), asociar_ticket_mercadona=True)],
+    )
+    caso_de_uso, _, _, _ = _construir_caso_de_uso(LectorExcelFalso(datos=datos))
+
+    resumen = _importar(caso_de_uso)
+
+    assert resumen.movimientos_importados == 1
+    assert resumen.tickets_mercadona_asociados == 0
+
+
+def test_con_asociador_configurado_solo_se_llama_en_las_filas_marcadas() -> None:
+    datos = DatosExcelLeidos(
+        cabecera=CabeceraExcel(numero_cuenta="ES00 1234", titular=None),
+        filas=[
+            _fila(
+                datetime.date(2026, 1, 1),
+                descripcion="Mercadona",
+                asociar_ticket_mercadona=True,
+            ),
+            _fila(datetime.date(2026, 1, 2), descripcion="Otro comercio"),
+        ],
+    )
+    asociador = _AsociadorTicketMercadonaFalso(
+        ticket=TicketMercadonaEncontrado(b"pdf", "t.pdf", "application/pdf")
+    )
+    caso_de_uso, _, _, repo_movimientos = _construir_caso_de_uso(
+        LectorExcelFalso(datos=datos), asociador
+    )
+
+    resumen = _importar(caso_de_uso)
+
+    assert resumen.tickets_mercadona_asociados == 1
+    movimiento_mercadona = next(
+        m for m in repo_movimientos.listar_todos() if m.descripcion == "Mercadona"
+    )
+    assert asociador.llamadas == [movimiento_mercadona.id]
+
+
+def test_cuando_el_asociador_no_encuentra_ticket_el_contador_no_sube() -> None:
+    datos = DatosExcelLeidos(
+        cabecera=CabeceraExcel(numero_cuenta="ES00 1234", titular=None),
+        filas=[_fila(datetime.date(2026, 1, 1), asociar_ticket_mercadona=True)],
+    )
+    asociador = _AsociadorTicketMercadonaFalso(ticket=None)
+    caso_de_uso, _, _, _ = _construir_caso_de_uso(LectorExcelFalso(datos=datos), asociador)
+
+    resumen = _importar(caso_de_uso)
+
+    assert resumen.movimientos_importados == 1
+    assert resumen.tickets_mercadona_asociados == 0
+
+
+def test_un_fallo_del_asociador_no_aborta_la_importacion() -> None:
+    datos = DatosExcelLeidos(
+        cabecera=CabeceraExcel(numero_cuenta="ES00 1234", titular=None),
+        filas=[
+            _fila(datetime.date(2026, 1, 1), descripcion="Falla", asociar_ticket_mercadona=True),
+            _fila(datetime.date(2026, 1, 2), descripcion="Siguiente"),
+        ],
+    )
+    asociador = _AsociadorTicketMercadonaFalso(error=RuntimeError("Gmail no responde"))
+    caso_de_uso, _, _, _ = _construir_caso_de_uso(LectorExcelFalso(datos=datos), asociador)
+
+    resumen = _importar(caso_de_uso)
+
+    assert resumen.movimientos_importados == 2
+    assert resumen.tickets_mercadona_asociados == 0

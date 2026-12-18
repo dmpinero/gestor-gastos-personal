@@ -61,6 +61,10 @@ const resumenAgregado = computed(() => {
     ),
     categorias_creadas: [...new Set(conExito.flatMap((r) => r.resumen.categorias_creadas))],
     subcategorias_creadas: [...new Set(conExito.flatMap((r) => r.resumen.subcategorias_creadas))],
+    tickets_mercadona_asociados: conExito.reduce(
+      (total, r) => total + r.resumen.tickets_mercadona_asociados,
+      0,
+    ),
   }
 })
 
@@ -311,6 +315,10 @@ useRegistrarTourPagina({ pasos: pasosTour })
           <li>
             Subcategorías nuevas:
             {{ resumenAgregado.subcategorias_creadas.join(', ') || 'ninguna' }}
+          </li>
+          <li v-if="resumenAgregado.tickets_mercadona_asociados > 0">
+            Tickets de Mercadona asociados automáticamente desde Gmail:
+            {{ resumenAgregado.tickets_mercadona_asociados }}
           </li>
         </ul>
 

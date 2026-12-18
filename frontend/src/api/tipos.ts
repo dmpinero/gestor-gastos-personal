@@ -77,6 +77,7 @@ export interface ResumenImportacion {
   categorias_creadas: string[]
   subcategorias_creadas: string[]
   duplicados: DuplicadoDetectado[]
+  tickets_mercadona_asociados: number
 }
 
 export interface CabeceraExcel {
@@ -95,6 +96,7 @@ export interface FilaPropuesta {
   categoria_original_excel: string
   subcategoria_original_excel: string | null
   propuesta_automatica: boolean
+  asociar_ticket_mercadona: boolean
 }
 
 export interface AnalisisImportacionExcel {

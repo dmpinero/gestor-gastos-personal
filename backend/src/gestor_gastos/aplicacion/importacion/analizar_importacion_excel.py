@@ -58,6 +58,7 @@ class AnalizarImportacionExcel:
                     categoria_original_excel=fila.categoria,
                     subcategoria_original_excel=fila.subcategoria,
                     propuesta_automatica=propuesta_automatica,
+                    asociar_ticket_mercadona="MERCADONA" in fila.descripcion.upper(),
                 )
             )
 

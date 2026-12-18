@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import type { AnalisisImportacionExcel, CabeceraExcel, FilaPropuesta } from '@/api/tipos'
 import { formatearFecha, formatearImporte } from '@/lib/formato'
 import { Button } from '@/componentes/ui/button'
+import { Checkbox } from '@/componentes/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -58,6 +59,12 @@ function cancelar(): void {
   resolver = null
 }
 
+/** Mayúsculas/minúsculas indistintas, igual que el criterio del backend al
+ * proponer el valor por defecto del checkbox (ver AnalizarImportacionExcel). */
+function esMercadona(descripcion: string): boolean {
+  return descripcion.toUpperCase().includes('MERCADONA')
+}
+
 defineExpose({ abrir })
 </script>
 
@@ -72,6 +79,8 @@ defineExpose({ abrir })
             <Sparkles class="size-3.5 text-amber-500" /> indica una propuesta automática a partir de
             una asociación por descripción ya configurada; puedes cambiarla antes de confirmar.
           </span>
+          En los movimientos de Mercadona, el checkbox "Ticket" busca y adjunta automáticamente el
+          ticket digital correspondiente desde Gmail.
         </DialogDescription>
       </DialogHeader>
 
@@ -79,12 +88,13 @@ defineExpose({ abrir })
         <Table class="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead class="w-[10%] whitespace-normal">Fecha</TableHead>
-              <TableHead class="w-[27%] whitespace-normal">Descripción</TableHead>
-              <TableHead class="w-[9%] text-right whitespace-normal">Importe</TableHead>
-              <TableHead class="w-[9%] text-right whitespace-normal">Saldo</TableHead>
-              <TableHead class="w-[22%] whitespace-normal">Categoría</TableHead>
-              <TableHead class="w-[23%] whitespace-normal">Subcategoría</TableHead>
+              <TableHead class="w-[9%] whitespace-normal">Fecha</TableHead>
+              <TableHead class="w-[23%] whitespace-normal">Descripción</TableHead>
+              <TableHead class="w-[8%] text-right whitespace-normal">Importe</TableHead>
+              <TableHead class="w-[8%] text-right whitespace-normal">Saldo</TableHead>
+              <TableHead class="w-[20%] whitespace-normal">Categoría</TableHead>
+              <TableHead class="w-[20%] whitespace-normal">Subcategoría</TableHead>
+              <TableHead class="w-[12%] text-center whitespace-normal">Ticket</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -119,6 +129,15 @@ defineExpose({ abrir })
                   v-model="fila.subcategoria"
                   class="h-8"
                   placeholder="(sin subcategoría)"
+                />
+              </TableCell>
+              <TableCell class="text-center">
+                <Checkbox
+                  v-if="esMercadona(fila.descripcion)"
+                  :model-value="fila.asociar_ticket_mercadona"
+                  aria-label="Asociar automáticamente el ticket digital de Mercadona desde Gmail"
+                  title="Asociar automáticamente el ticket digital de Mercadona desde Gmail"
+                  @update:model-value="(valor) => (fila.asociar_ticket_mercadona = valor === true)"
                 />
               </TableCell>
             </TableRow>

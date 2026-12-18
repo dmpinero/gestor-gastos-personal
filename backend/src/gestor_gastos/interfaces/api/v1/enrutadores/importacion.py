@@ -1,11 +1,14 @@
 import json
 from collections.abc import Iterator
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from gestor_gastos.aplicacion.adjunto.asociar_ticket_mercadona import AsociarTicketMercadona
+from gestor_gastos.aplicacion.adjunto.subir_adjunto import SubirAdjunto
 from gestor_gastos.aplicacion.importacion.analizar_importacion_excel import (
     AnalizarImportacionExcel,
 )
@@ -13,14 +16,24 @@ from gestor_gastos.aplicacion.importacion.importar_movimientos_excel import (
     ImportarMovimientosExcel,
 )
 from gestor_gastos.aplicacion.importacion.importar_movimientos_pdf import ImportarMovimientosPdf
+from gestor_gastos.configuracion import obtener_configuracion
 from gestor_gastos.dominio.importacion.valores import (
     CabeceraExcel,
     DatosExcelLeidos,
     EventoProgreso,
     FilaMovimientoExcel,
 )
+from gestor_gastos.infraestructura.almacenamiento.almacen_adjuntos_filesystem import (
+    AlmacenAdjuntosFilesystem,
+)
 from gestor_gastos.infraestructura.importacion.lector_excel_pandas import LectorExcelPandas
 from gestor_gastos.infraestructura.importacion.lector_pdf_ing import LectorPdfIng
+from gestor_gastos.infraestructura.integraciones.gmail.buscador_tickets_mercadona_gmail import (
+    BuscadorTicketsMercadonaGmail,
+)
+from gestor_gastos.infraestructura.persistencia.repositorios.repositorio_adjuntos_sqlalchemy import (  # noqa: E501
+    RepositorioAdjuntosSqlAlchemy,
+)
 from gestor_gastos.infraestructura.persistencia.repositorios.repositorio_asociaciones_descripcion_sqlalchemy import (  # noqa: E501
     RepositorioAsociacionesDescripcionSqlAlchemy,
 )
@@ -41,6 +54,24 @@ from gestor_gastos.interfaces.api.v1.esquemas.importacion import (
 )
 
 enrutador = APIRouter(prefix="/movimientos", tags=["Movimientos"])
+
+
+def _asociador_ticket_mercadona(sesion: Session) -> AsociarTicketMercadona | None:
+    """None si no hay credenciales de Gmail configuradas (ver
+    configuracion.py): el checkbox de la fila simplemente no hace nada."""
+    configuracion = obtener_configuracion()
+    if configuracion.gmail_refresh_token is None:
+        return None
+    buscador = BuscadorTicketsMercadonaGmail(
+        client_id=configuracion.gmail_client_id or "",
+        client_secret=configuracion.gmail_client_secret or "",
+        refresh_token=configuracion.gmail_refresh_token,
+    )
+    almacen = AlmacenAdjuntosFilesystem(Path(configuracion.ruta_adjuntos))
+    subir_adjunto = SubirAdjunto(
+        RepositorioMovimientosSqlAlchemy(sesion), RepositorioAdjuntosSqlAlchemy(sesion), almacen
+    )
+    return AsociarTicketMercadona(buscador, subir_adjunto)
 
 
 @enrutador.post(
@@ -148,6 +179,7 @@ def confirmar(
                 comentario=fila.comentario,
                 importe=fila.importe,
                 saldo=fila.saldo,
+                asociar_ticket_mercadona=fila.asociar_ticket_mercadona,
             )
             for fila in datos.filas
         ],
@@ -157,6 +189,7 @@ def confirmar(
         RepositorioCategoriasSqlAlchemy(sesion),
         RepositorioMovimientosSqlAlchemy(sesion),
         LectorExcelPandas(),
+        _asociador_ticket_mercadona(sesion),
     )
     # ejecutar() es un generador que siempre termina con un ResumenImportacion
     # (ver su docstring); se consume entero aquí en vez de streamearlo.

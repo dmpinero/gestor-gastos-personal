@@ -86,8 +86,9 @@ class ImportarMovimientosExcel:
                 )
                 nuevo_movimiento = self._movimientos.crear(nuevo_movimiento)
                 resumen.movimientos_importados += 1
-                if fila.asociar_ticket_mercadona and self._asociador_ticket_mercadona is not None:
-                    self._asociar_ticket_mercadona(nuevo_movimiento, fila, resumen)
+                asociador = self._asociador_ticket_mercadona
+                if fila.asociar_ticket_mercadona and asociador is not None:
+                    self._asociar_ticket_mercadona(asociador, nuevo_movimiento, fila, resumen)
 
             yield EventoProgreso(procesadas=indice, total=total)
 
@@ -148,17 +149,15 @@ class ImportarMovimientosExcel:
 
     def _asociar_ticket_mercadona(
         self,
+        asociador: AsociarTicketMercadona,
         movimiento: Movimiento,
         fila: FilaMovimientoExcel,
         resumen: ResumenImportacion,
     ) -> None:
         # Un fallo al hablar con Gmail (red, token caducado, etc.) no debe
         # abortar el resto de la importación: se registra y se sigue.
-        assert self._asociador_ticket_mercadona is not None
         try:
-            encontrado = self._asociador_ticket_mercadona.ejecutar(
-                movimiento.id, fila.fecha_valor, fila.importe
-            )
+            encontrado = asociador.ejecutar(movimiento.id, fila.fecha_valor, fila.importe)
         except Exception:
             logger.warning(
                 "No se pudo asociar el ticket de Mercadona al movimiento %s",

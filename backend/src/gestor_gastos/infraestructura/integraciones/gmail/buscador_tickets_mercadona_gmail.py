@@ -8,7 +8,7 @@ import httpx
 
 from gestor_gastos.dominio.adjunto.buscador_tickets_mercadona import TicketMercadonaEncontrado
 
-_URL_TOKEN = "https://oauth2.googleapis.com/token"
+_URL_TOKEN = "https://oauth2.googleapis.com/token"  # nosec B105
 _URL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
 
 # "20261217 Mercadona 31,76 €" / "20260328 Mercadona -3,90 €": formato

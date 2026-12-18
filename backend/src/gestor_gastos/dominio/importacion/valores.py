@@ -20,6 +20,7 @@ class FilaMovimientoExcel:
     comentario: str | None
     importe: Decimal
     saldo: Decimal
+    asociar_ticket_mercadona: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,7 @@ class ResumenImportacion:
     categorias_creadas: list[str] = field(default_factory=list)
     subcategorias_creadas: list[str] = field(default_factory=list)
     duplicados: list[DuplicadoDetectado] = field(default_factory=list)
+    tickets_mercadona_asociados: int = 0
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,7 @@ class FilaPropuesta:
     categoria_original_excel: str
     subcategoria_original_excel: str | None
     propuesta_automatica: bool
+    asociar_ticket_mercadona: bool
 
 
 @dataclass(frozen=True)

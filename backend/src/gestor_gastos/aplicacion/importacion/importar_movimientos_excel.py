@@ -1,5 +1,7 @@
+import logging
 from collections.abc import Iterator
 
+from gestor_gastos.aplicacion.adjunto.asociar_ticket_mercadona import AsociarTicketMercadona
 from gestor_gastos.dominio.categoria.entidades import Categoria, Subcategoria
 from gestor_gastos.dominio.categoria.repositorio import RepositorioCategorias
 from gestor_gastos.dominio.cuenta.entidades import CuentaBancaria
@@ -15,6 +17,8 @@ from gestor_gastos.dominio.importacion.valores import (
 from gestor_gastos.dominio.movimiento.entidades import Movimiento
 from gestor_gastos.dominio.movimiento.repositorio import RepositorioMovimientos
 
+logger = logging.getLogger(__name__)
+
 
 class ImportarMovimientosExcel:
     """Orquesta la lectura de un Excel de movimientos y su alta en el sistema.
@@ -29,11 +33,16 @@ class ImportarMovimientosExcel:
         repositorio_categorias: RepositorioCategorias,
         repositorio_movimientos: RepositorioMovimientos,
         lector: LectorExcel,
+        asociador_ticket_mercadona: AsociarTicketMercadona | None = None,
     ) -> None:
         self._cuentas = repositorio_cuentas
         self._categorias = repositorio_categorias
         self._movimientos = repositorio_movimientos
         self._lector = lector
+        # Ausente cuando Gmail no está configurado (ver configuracion.py):
+        # el checkbox de la fila simplemente no hace nada, sin romper la
+        # importación (ver ejecutar()).
+        self._asociador_ticket_mercadona = asociador_ticket_mercadona
 
     def leer(self, contenido: bytes, nombre_fichero: str) -> DatosExcelLeidos:
         """Solo parsea el fichero; no toca la base de datos.
@@ -75,8 +84,11 @@ class ImportarMovimientosExcel:
                 nuevo_movimiento = self._construir_movimiento(
                     cuenta.id, categoria, subcategoria, fila
                 )
-                self._movimientos.crear(nuevo_movimiento)
+                nuevo_movimiento = self._movimientos.crear(nuevo_movimiento)
                 resumen.movimientos_importados += 1
+                asociador = self._asociador_ticket_mercadona
+                if fila.asociar_ticket_mercadona and asociador is not None:
+                    self._asociar_ticket_mercadona(asociador, nuevo_movimiento, fila, resumen)
 
             yield EventoProgreso(procesadas=indice, total=total)
 
@@ -134,6 +146,27 @@ class ImportarMovimientosExcel:
 
         cache[clave] = subcategoria
         return subcategoria
+
+    def _asociar_ticket_mercadona(
+        self,
+        asociador: AsociarTicketMercadona,
+        movimiento: Movimiento,
+        fila: FilaMovimientoExcel,
+        resumen: ResumenImportacion,
+    ) -> None:
+        # Un fallo al hablar con Gmail (red, token caducado, etc.) no debe
+        # abortar el resto de la importación: se registra y se sigue.
+        try:
+            encontrado = asociador.ejecutar(movimiento.id, fila.fecha_valor, fila.importe)
+        except Exception:
+            logger.warning(
+                "No se pudo asociar el ticket de Mercadona al movimiento %s",
+                movimiento.id,
+                exc_info=True,
+            )
+            return
+        if encontrado:
+            resumen.tickets_mercadona_asociados += 1
 
     def _construir_movimiento(
         self,

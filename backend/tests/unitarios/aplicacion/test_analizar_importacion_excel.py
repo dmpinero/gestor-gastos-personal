@@ -114,3 +114,33 @@ def test_conserva_fecha_importe_saldo_descripcion_sin_cambios() -> None:
     assert fila.descripcion == fila_original.descripcion
     assert fila.importe == fila_original.importe
     assert fila.saldo == fila_original.saldo
+
+
+def test_una_descripcion_con_mercadona_propone_asociar_el_ticket_marcado() -> None:
+    repo_categorias = RepositorioCategoriasFalso()
+    repo_asociaciones = RepositorioAsociacionesDescripcionFalso()
+    datos = _datos(_fila("Pago en MERCADONA BURGOCENTRO"))
+
+    analisis = AnalizarImportacionExcel(repo_categorias, repo_asociaciones).ejecutar(datos)
+
+    assert analisis.filas[0].asociar_ticket_mercadona is True
+
+
+def test_la_deteccion_de_mercadona_no_distingue_mayusculas_de_minusculas() -> None:
+    repo_categorias = RepositorioCategoriasFalso()
+    repo_asociaciones = RepositorioAsociacionesDescripcionFalso()
+    datos = _datos(_fila("Pago en Mercadona Online"))
+
+    analisis = AnalizarImportacionExcel(repo_categorias, repo_asociaciones).ejecutar(datos)
+
+    assert analisis.filas[0].asociar_ticket_mercadona is True
+
+
+def test_una_descripcion_sin_mercadona_no_propone_asociar_ticket() -> None:
+    repo_categorias = RepositorioCategoriasFalso()
+    repo_asociaciones = RepositorioAsociacionesDescripcionFalso()
+    datos = _datos(_fila("Pago en comercio desconocido"))
+
+    analisis = AnalizarImportacionExcel(repo_categorias, repo_asociaciones).ejecutar(datos)
+
+    assert analisis.filas[0].asociar_ticket_mercadona is False

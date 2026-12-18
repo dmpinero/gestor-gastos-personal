@@ -23,7 +23,10 @@ o `.pdf` — se pueden mezclar formatos en la misma subida. Al pulsar
   a fila. Si alguna descripción coincide con una asociación por descripción
   ya configurada (ver [Gestión → Asociar conceptos](09-gestion-asociar-conceptos.md)),
   la categoría/subcategoría se propone automáticamente (marcada con un
-  icono), pero siempre editable antes de confirmar.
+  icono), pero siempre editable antes de confirmar. En las filas de
+  Mercadona aparece además un checkbox "Ticket" (marcado por defecto): si se
+  deja marcado, al confirmar se busca en Gmail el ticket digital de esa
+  compra (por fecha e importe) y se adjunta automáticamente al movimiento.
 - **PDF**: se procesa directamente (no tiene columna de categoría propia en
   el origen, así que la categoría se propone automáticamente por
   descripción sin paso de revisión previo).

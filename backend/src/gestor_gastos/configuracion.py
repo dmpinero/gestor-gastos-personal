@@ -25,6 +25,10 @@ class Configuracion(BaseSettings):
 
     ruta_adjuntos: str = "/datos/adjuntos"
 
+    gmail_client_id: str | None = None
+    gmail_client_secret: str | None = None
+    gmail_refresh_token: str | None = None
+
 
 @lru_cache
 def obtener_configuracion() -> Configuracion:

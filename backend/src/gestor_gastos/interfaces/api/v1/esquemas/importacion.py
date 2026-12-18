@@ -28,6 +28,7 @@ class FilaMovimientoExcelEsquema(BaseModel):
     comentario: str | None = Field(default=None, max_length=_LONGITUD_DESCRIPCION)
     importe: Decimal = Field(max_digits=12, decimal_places=2)
     saldo: Decimal = Field(max_digits=12, decimal_places=2)
+    asociar_ticket_mercadona: bool = False
 
 
 class DuplicadoDetectadoEsquema(BaseModel):
@@ -42,6 +43,7 @@ class ResumenImportacionEsquema(BaseModel):
     categorias_creadas: list[str]
     subcategorias_creadas: list[str]
     duplicados: list[DuplicadoDetectadoEsquema] = []
+    tickets_mercadona_asociados: int = 0
 
 
 class CabeceraExcelEsquema(BaseModel):
@@ -60,6 +62,7 @@ class FilaPropuestaEsquema(BaseModel):
     categoria_original_excel: str = Field(max_length=_LONGITUD_CATEGORIA)
     subcategoria_original_excel: str | None = Field(default=None, max_length=_LONGITUD_CATEGORIA)
     propuesta_automatica: bool
+    asociar_ticket_mercadona: bool
 
 
 class AnalisisImportacionExcelEsquema(BaseModel):

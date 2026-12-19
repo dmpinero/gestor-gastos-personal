@@ -13,7 +13,8 @@ import {
   Wallet,
 } from '@lucide/vue'
 import type { Movimiento } from '@/api/tipos'
-import { desglosarComentario } from '@/lib/desglosarComentario'
+import { combinarEtiquetasConPrefijoVariable, desglosarComentario } from '@/lib/desglosarComentario'
+import { dibujarGraficoCircular } from '@/lib/dibujarGraficoCircular'
 import { formatearFecha, formatearImporte } from '@/lib/formato'
 import { useOrdenacionTabla } from '@/composables/useOrdenacionTabla'
 import { useTiendaAdjuntos } from '@/stores/adjuntos'
@@ -140,13 +141,26 @@ const distribucionPorDesglose = computed(() => {
       totales.set(m.descripcion, (totales.get(m.descripcion) ?? 0) + Math.abs(Number(m.importe)))
     }
   }
-  return [...totales.entries()].map(([nombre, total]) => ({ nombre, total }))
+  return [...combinarEtiquetasConPrefijoVariable(totales).entries()].map(([nombre, total]) => ({
+    nombre,
+    total,
+  }))
 })
 
 const hayDesgloseDisponible = computed(() =>
   props.movimientos.some((m) => desglosarComentario(m.comentario, m.importe).length > 0),
 )
 const mostrarDesglose = ref(false)
+
+// Para adjuntar al Excel la misma vista que el usuario vería en "Ver
+// desglose del comentario", sin que tenga que abrir esa modal primero.
+async function capturarImagenDesglose(): Promise<Blob | null> {
+  if (!hayDesgloseDisponible.value) return null
+  return dibujarGraficoCircular(
+    `Desglose por concepto — ${props.titulo}`,
+    distribucionPorDesglose.value,
+  )
+}
 
 const filasParaExportar = computed(() =>
   filasOrdenadas.value.map((m) => [
@@ -187,6 +201,7 @@ const filasParaExportar = computed(() =>
               :titulo="titulo"
               :columnas="COLUMNAS_DETALLE"
               :filas="filasParaExportar"
+              :capturar-imagen-desglose="capturarImagenDesglose"
             />
             <Button
               type="button"

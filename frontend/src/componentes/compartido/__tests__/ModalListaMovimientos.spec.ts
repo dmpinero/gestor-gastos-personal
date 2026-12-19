@@ -3,12 +3,23 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { Movimiento } from '@/api/tipos'
+import { exportarTablaExcel } from '@/lib/exportarTabla'
 import { formatearImporte } from '@/lib/formato'
 import { useTiendaCategorias } from '@/stores/categorias'
 import { useTiendaCuentas } from '@/stores/cuentas'
 import { useTiendaMovimientos } from '@/stores/movimientos'
 import GraficoCircularDistribucion from '../GraficoCircularDistribucion.vue'
 import ModalListaMovimientos from '../ModalListaMovimientos.vue'
+
+vi.mock('@/lib/dibujarGraficoCircular', () => ({
+  dibujarGraficoCircular: vi
+    .fn<(titulo: string, items: unknown[]) => Promise<Blob>>()
+    .mockResolvedValue(new Blob(['x'])),
+}))
+vi.mock('@/lib/exportarTabla', () => ({
+  exportarTablaExcel: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  exportarTablaPDF: vi.fn<(...args: unknown[]) => Promise<void>>(),
+}))
 
 const movimientos: Movimiento[] = [
   {
@@ -320,10 +331,163 @@ describe('ModalListaMovimientos', () => {
 
     expect(document.body.textContent).toContain('Desglose por concepto')
     grafico = wrapper.findComponent(GraficoCircularDistribucion)
+    // combinarEtiquetasConPrefijoVariable procesa las etiquetas de más corta a
+    // más larga, así que el orden ya no es el de inserción original.
     expect(grafico.props('items')).toEqual([
-      { nombre: 'EDIFICIO EJEMPLO AGUA FRIA', total: 29.26 },
       { nombre: 'AGUA CALIENTE', total: 10.9 },
+      { nombre: 'EDIFICIO EJEMPLO AGUA FRIA', total: 29.26 },
     ])
     wrapper.unmount()
+  })
+
+  it('cuando el prefijo del edificio va pegado a una partida distinta cada mes, el desglose las fusiona en vez de duplicarlas', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const tiendaCuentas = useTiendaCuentas()
+    tiendaCuentas.cuentas = [
+      {
+        id: 10,
+        numero_cuenta: 'ES00 1111',
+        alias: 'Nómina',
+        entidad_bancaria: null,
+        moneda: 'EUR',
+        titular: null,
+      },
+    ]
+    const tiendaCategorias = useTiendaCategorias()
+    tiendaCategorias.categorias = [
+      { categoria: { id: 100, nombre: 'Gastos mantenimiento pisos' }, subcategorias: [] },
+    ]
+
+    const movimientosDosMeses: Movimiento[] = [
+      {
+        id: 10,
+        cuenta_id: 10,
+        categoria_id: 100,
+        subcategoria_id: null,
+        fecha_valor: '2026-09-02',
+        descripcion: 'Recibo C.P. ADMINISTRADOR EJEMPLO',
+        comentario: '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+        importe: '-40.16',
+        saldo: '100.00',
+      },
+      {
+        id: 11,
+        cuenta_id: 10,
+        categoria_id: 100,
+        subcategoria_id: null,
+        fecha_valor: '2026-10-02',
+        descripcion: 'Recibo C.P. ADMINISTRADOR EJEMPLO',
+        comentario: '1. A EDIFICIO EJEMPLO AGUA CALIENTE 12,00,AGUA FRIA 31,00',
+        importe: '-43.00',
+        saldo: '57.00',
+      },
+    ]
+
+    const wrapper = mount(ModalListaMovimientos, {
+      attachTo: document.body,
+      global: { plugins: [pinia] },
+      props: {
+        titulo: 'Agua Fria y agua caliente — 2026',
+        movimientos: movimientosDosMeses,
+      },
+    })
+    await wrapper.get('button').trigger('click')
+
+    const botonDistribucion = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Ver distribución por categoría"]',
+    )
+    botonDistribucion?.click()
+    await nextTick()
+
+    const botonAlternar = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ver desglose del comentario'),
+    ) as HTMLButtonElement
+    botonAlternar.click()
+    await nextTick()
+
+    const grafico = wrapper.findComponent(GraficoCircularDistribucion)
+    expect(grafico.props('items')).toEqual([
+      { nombre: 'AGUA FRIA', total: 29.26 + 31.0 },
+      { nombre: 'AGUA CALIENTE', total: 10.9 + 12.0 },
+    ])
+    wrapper.unmount()
+  })
+
+  describe('exportar a Excel con la imagen del desglose', () => {
+    it('sin ningún movimiento con desglose, exporta sin capturar nada', async () => {
+      const wrapper = montar() // los 3 movimientos base no tienen comentario
+      await wrapper.get('button').trigger('click')
+
+      const botonExcel = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Exportar a Excel"]',
+      )!
+      botonExcel.click()
+      await nextTick()
+      await nextTick()
+
+      expect(exportarTablaExcel).toHaveBeenCalledOnce()
+      expect(vi.mocked(exportarTablaExcel).mock.calls[0]?.[3]).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('con un movimiento con desglose, captura esa vista y la pasa a exportarTablaExcel', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const tiendaCuentas = useTiendaCuentas()
+      tiendaCuentas.cuentas = [
+        {
+          id: 10,
+          numero_cuenta: 'ES00 1111',
+          alias: 'Nómina',
+          entidad_bancaria: null,
+          moneda: 'EUR',
+          titular: null,
+        },
+      ]
+      const tiendaCategorias = useTiendaCategorias()
+      tiendaCategorias.categorias = [
+        { categoria: { id: 100, nombre: 'Gastos mantenimiento pisos' }, subcategorias: [] },
+      ]
+      const movimientoConDesglose: Movimiento = {
+        id: 10,
+        cuenta_id: 10,
+        categoria_id: 100,
+        subcategoria_id: null,
+        fecha_valor: '2026-09-02',
+        descripcion: 'Recibo C.P. ADMINISTRADOR EJEMPLO',
+        comentario: '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+        importe: '-40.16',
+        saldo: '100.00',
+      }
+
+      const wrapper = mount(ModalListaMovimientos, {
+        attachTo: document.body,
+        global: { plugins: [pinia] },
+        props: {
+          titulo: 'Agua Fria y agua caliente — Sep 2026',
+          movimientos: [movimientoConDesglose],
+        },
+      })
+      await wrapper.get('button').trigger('click')
+
+      const botonExcel = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Exportar a Excel"]',
+      )!
+      botonExcel.click()
+      await new Promise((resolver) => setTimeout(resolver, 0))
+
+      const { dibujarGraficoCircular } = await import('@/lib/dibujarGraficoCircular')
+      expect(dibujarGraficoCircular).toHaveBeenCalledWith(
+        'Desglose por concepto — Agua Fria y agua caliente — Sep 2026',
+        [
+          { nombre: 'AGUA CALIENTE', total: 10.9 },
+          { nombre: 'EDIFICIO EJEMPLO AGUA FRIA', total: 29.26 },
+        ],
+      )
+      expect(exportarTablaExcel).toHaveBeenCalledOnce()
+      expect(vi.mocked(exportarTablaExcel).mock.calls[0]?.[3]).toBeInstanceOf(Blob)
+      wrapper.unmount()
+    })
   })
 })

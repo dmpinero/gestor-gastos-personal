@@ -63,7 +63,9 @@ vez.
   eliminar, y uno más junto a editar para ver el comentario (si el
   movimiento tiene). Un icono junto a la descripción indica que el
   movimiento se importó desde un PDF; el icono de clip (si aparece) abre
-  los adjuntos del movimiento.
+  los adjuntos del movimiento. Al pulsar sobre un adjunto, se abre una
+  ventana con su vista previa (ocupando el 90% del ancho y el alto de la
+  pantalla) en vez de abrirlo en una pestaña nueva.
 
 ![Filtros y tabla de resultados](capturas/02-movimientos-filtros-tabla.jpg)
 

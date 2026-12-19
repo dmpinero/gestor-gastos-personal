@@ -34,6 +34,27 @@ describe('BotonesExportarTabla', () => {
       'Movimientos_05012026_090307.xlsx',
       propsBase.columnas,
       propsBase.filas,
+      undefined,
+    )
+  })
+
+  it('si se recibe "capturarImagenDesglose", su resultado se pasa a exportarTablaExcel', async () => {
+    const imagenFicticia = new Blob(['x'], { type: 'image/png' })
+    const capturarImagenDesglose = vi
+      .fn<() => Promise<Blob | null>>()
+      .mockResolvedValue(imagenFicticia)
+    const wrapper = mount(BotonesExportarTabla, {
+      props: { ...propsBase, capturarImagenDesglose },
+    })
+
+    await wrapper.get('[aria-label="Exportar a Excel"]').trigger('click')
+
+    expect(capturarImagenDesglose).toHaveBeenCalled()
+    expect(exportarTablaExcel).toHaveBeenCalledWith(
+      'Movimientos_05012026_090307.xlsx',
+      propsBase.columnas,
+      propsBase.filas,
+      imagenFicticia,
     )
   })
 

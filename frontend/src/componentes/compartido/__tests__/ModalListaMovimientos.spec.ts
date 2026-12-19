@@ -3,12 +3,23 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { Movimiento } from '@/api/tipos'
+import { exportarTablaExcel } from '@/lib/exportarTabla'
 import { formatearImporte } from '@/lib/formato'
 import { useTiendaCategorias } from '@/stores/categorias'
 import { useTiendaCuentas } from '@/stores/cuentas'
 import { useTiendaMovimientos } from '@/stores/movimientos'
 import GraficoCircularDistribucion from '../GraficoCircularDistribucion.vue'
 import ModalListaMovimientos from '../ModalListaMovimientos.vue'
+
+vi.mock('@/lib/dibujarGraficoCircular', () => ({
+  dibujarGraficoCircular: vi
+    .fn<(titulo: string, items: unknown[]) => Promise<Blob>>()
+    .mockResolvedValue(new Blob(['x'])),
+}))
+vi.mock('@/lib/exportarTabla', () => ({
+  exportarTablaExcel: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  exportarTablaPDF: vi.fn<(...args: unknown[]) => Promise<void>>(),
+}))
 
 const movimientos: Movimiento[] = [
   {
@@ -401,5 +412,82 @@ describe('ModalListaMovimientos', () => {
       { nombre: 'AGUA CALIENTE', total: 10.9 + 12.0 },
     ])
     wrapper.unmount()
+  })
+
+  describe('exportar a Excel con la imagen del desglose', () => {
+    it('sin ningún movimiento con desglose, exporta sin capturar nada', async () => {
+      const wrapper = montar() // los 3 movimientos base no tienen comentario
+      await wrapper.get('button').trigger('click')
+
+      const botonExcel = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Exportar a Excel"]',
+      )!
+      botonExcel.click()
+      await nextTick()
+      await nextTick()
+
+      expect(exportarTablaExcel).toHaveBeenCalledOnce()
+      expect(vi.mocked(exportarTablaExcel).mock.calls[0]?.[3]).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('con un movimiento con desglose, captura esa vista y la pasa a exportarTablaExcel', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const tiendaCuentas = useTiendaCuentas()
+      tiendaCuentas.cuentas = [
+        {
+          id: 10,
+          numero_cuenta: 'ES00 1111',
+          alias: 'Nómina',
+          entidad_bancaria: null,
+          moneda: 'EUR',
+          titular: null,
+        },
+      ]
+      const tiendaCategorias = useTiendaCategorias()
+      tiendaCategorias.categorias = [
+        { categoria: { id: 100, nombre: 'Gastos mantenimiento pisos' }, subcategorias: [] },
+      ]
+      const movimientoConDesglose: Movimiento = {
+        id: 10,
+        cuenta_id: 10,
+        categoria_id: 100,
+        subcategoria_id: null,
+        fecha_valor: '2026-09-02',
+        descripcion: 'Recibo C.P. ADMINISTRADOR EJEMPLO',
+        comentario: '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+        importe: '-40.16',
+        saldo: '100.00',
+      }
+
+      const wrapper = mount(ModalListaMovimientos, {
+        attachTo: document.body,
+        global: { plugins: [pinia] },
+        props: {
+          titulo: 'Agua Fria y agua caliente — Sep 2026',
+          movimientos: [movimientoConDesglose],
+        },
+      })
+      await wrapper.get('button').trigger('click')
+
+      const botonExcel = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Exportar a Excel"]',
+      )!
+      botonExcel.click()
+      await new Promise((resolver) => setTimeout(resolver, 0))
+
+      const { dibujarGraficoCircular } = await import('@/lib/dibujarGraficoCircular')
+      expect(dibujarGraficoCircular).toHaveBeenCalledWith(
+        'Desglose por concepto — Agua Fria y agua caliente — Sep 2026',
+        [
+          { nombre: 'AGUA CALIENTE', total: 10.9 },
+          { nombre: 'EDIFICIO EJEMPLO AGUA FRIA', total: 29.26 },
+        ],
+      )
+      expect(exportarTablaExcel).toHaveBeenCalledOnce()
+      expect(vi.mocked(exportarTablaExcel).mock.calls[0]?.[3]).toBeInstanceOf(Blob)
+      wrapper.unmount()
+    })
   })
 })

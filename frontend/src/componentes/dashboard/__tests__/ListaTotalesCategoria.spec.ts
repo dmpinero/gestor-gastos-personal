@@ -216,6 +216,7 @@ describe('ListaTotalesCategoria', () => {
       'Servicios_05012026_090307.xlsx',
       ['Fecha', 'Descripción', 'Categoría', 'Subcategoría', 'Importe'],
       [filaEsperada],
+      undefined,
     )
     expect(exportarTablaPDF).toHaveBeenCalledWith(
       'Servicios_05012026_090307.pdf',

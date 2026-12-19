@@ -710,7 +710,11 @@ test('agrupar el resumen anual por categoría permite expandir un grupo y editar
   // Colapsado por defecto: el concepto no se ve hasta expandir su categoría.
   await expect(page.locator('tbody tr', { hasText: nombreCategoria })).toHaveCount(0)
 
-  const botonGrupo = page.getByRole('button', { name: new RegExp(nombreCategoria) })
+  // Anclado al principio: al expandir el grupo aparece también el botón "Ver
+  // los movimientos de {concepto} en todo {año}" de la fila del concepto, que
+  // también contiene nombreCategoria en su nombre accesible (coincidiría con
+  // una búsqueda sin anclar, dando 2 resultados).
+  const botonGrupo = page.getByRole('button', { name: new RegExp(`^${nombreCategoria}`) })
   await expect(botonGrupo).toHaveAttribute('aria-expanded', 'false')
   await botonGrupo.click()
   await expect(botonGrupo).toHaveAttribute('aria-expanded', 'true')
@@ -788,7 +792,11 @@ test('el buscador filtra los conceptos por nombre, tanto agrupados como sin agru
   // Con "Agrupar por categoría" activo, la búsqueda se sigue aplicando: solo
   // aparece el concepto que coincide al expandir el grupo.
   await page.getByRole('button', { name: 'Agrupar por categoría' }).click()
-  const botonGrupo = page.getByRole('button', { name: new RegExp(nombreCategoria) })
+  // Anclado al principio: al expandir el grupo aparece también el botón "Ver
+  // los movimientos de {concepto} en todo {año}" de la fila del concepto, que
+  // también contiene nombreCategoria en su nombre accesible (coincidiría con
+  // una búsqueda sin anclar, dando 2 resultados).
+  const botonGrupo = page.getByRole('button', { name: new RegExp(`^${nombreCategoria}`) })
   await botonGrupo.click()
   await expect(page.locator('tbody tr', { hasText: nombreSubcategoriaA })).toBeVisible()
   await expect(page.locator('tbody tr', { hasText: nombreSubcategoriaB })).toHaveCount(0)

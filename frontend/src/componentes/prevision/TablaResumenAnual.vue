@@ -100,23 +100,61 @@ async function abrirDetalleMes(conceptoId: number, mes: number): Promise<void> {
   )
 }
 
-// Al editar un movimiento desde el modal "Ver movimientos" (p. ej. para
-// recategorizarlo), puede haberse movido a OTRO concepto o mes (distinto de
-// la celda donde se abrió "Ver movimientos"): si esa otra celda ya se había
-// abierto antes en esta misma sesión, su caché se quedaría con datos
-// obsoletos para siempre, porque abrirDetalleMes no vuelve a pedir nada si
-// ya hay algo cacheado. Por eso se invalida TODO el caché (no solo esta
-// celda) antes de refrescar la propia; el resto se volverá a pedir solo, la
-// próxima vez que se abra cada una. Además se avisa al padre para que
-// recargue el resumen anual completo (los importes de las celdas).
-async function alActualizarMovimientoDelMes(conceptoId: number, mes: number): Promise<void> {
+// Compartido por alActualizarMovimientoDelMes y alActualizarMovimientoDelAnio:
+// recategorizar un movimiento puede moverlo a OTRO concepto o mes (distinto
+// de la celda, o del año completo, donde se abrió "Ver movimientos"); si esa
+// otra celda/año ya se había abierto antes en esta misma sesión, su caché se
+// quedaría con datos obsoletos para siempre, porque ni abrirDetalleMes ni
+// cargarMovimientosDelAnio vuelven a pedir nada si ya hay algo cacheado. Por
+// eso se invalida TODO (ambos cachés), no solo lo que se está editando; el
+// resto se volverá a pedir solo, la próxima vez que se abra.
+function invalidarCaches(): void {
   detalleMovimientos.value = {}
+  movimientosAnuales.value = {}
+}
+
+// Al editar un movimiento desde el modal "Ver movimientos" de una celda, se
+// avisa al padre para que recargue el resumen anual completo (los importes
+// de las celdas).
+async function alActualizarMovimientoDelMes(conceptoId: number, mes: number): Promise<void> {
+  invalidarCaches()
   const clave = claveDetalle(conceptoId, mes)
   detalleMovimientos.value[clave] = await tiendaPrevisiones.listarMovimientosDeConcepto(
     conceptoId,
     props.anio,
     mes,
   )
+  emit('movimiento-editado')
+}
+
+const movimientosAnuales = ref<Record<string, Movimiento[]>>({})
+
+function claveAnual(conceptoId: number): string {
+  return `${props.anio}-${conceptoId}`
+}
+
+// Un concepto no trae del backend "todos sus movimientos del año" en una
+// sola llamada: se piden los 12 meses en paralelo y se juntan. Para un uso
+// personal el volumen es pequeño, así que no compensa añadir un endpoint
+// nuevo solo para esto.
+async function obtenerMovimientosDelAnio(conceptoId: number): Promise<Movimiento[]> {
+  const porMes = await Promise.all(
+    Array.from({ length: 12 }, (_, indice) =>
+      tiendaPrevisiones.listarMovimientosDeConcepto(conceptoId, props.anio, indice + 1),
+    ),
+  )
+  return porMes.flat().sort((a, b) => b.fecha_valor.localeCompare(a.fecha_valor))
+}
+
+async function cargarMovimientosDelAnio(conceptoId: number): Promise<void> {
+  const clave = claveAnual(conceptoId)
+  if (movimientosAnuales.value[clave]) return
+  movimientosAnuales.value[clave] = await obtenerMovimientosDelAnio(conceptoId)
+}
+
+async function alActualizarMovimientoDelAnio(conceptoId: number): Promise<void> {
+  invalidarCaches()
+  movimientosAnuales.value[claveAnual(conceptoId)] = await obtenerMovimientosDelAnio(conceptoId)
   emit('movimiento-editado')
 }
 
@@ -163,6 +201,24 @@ function mediaMensual(fila: FilaResumenAnual): string | null {
   if (valoresConDato.length === 0) return null
   const suma = valoresConDato.reduce((total, valor) => total + Number(valor.importe), 0)
   return (suma / valoresConDato.length).toFixed(2)
+}
+
+// Misma regla que mediaMensual, pero para la fila "Total": se suma, mes a
+// mes, el importe confirmado (no previsto) de TODOS los conceptos, y se
+// promedia solo entre los meses donde esa suma no es cero.
+function mediaMensualTotal(): string | null {
+  const sumasPorMes = Array.from({ length: 12 }, (_, indice) => {
+    const mes = indice + 1
+    return props.filas.reduce((total, fila) => {
+      const valor = fila.valores.find((v) => v.mes === mes)
+      if (!valor || valor.origen === 'previsto') return total
+      return total + Number(valor.importe)
+    }, 0)
+  })
+  const mesesConDato = sumasPorMes.filter((suma) => suma !== 0)
+  if (mesesConDato.length === 0) return null
+  const total = mesesConDato.reduce((suma, valor) => suma + valor, 0)
+  return (total / mesesConDato.length).toFixed(2)
 }
 
 function saldoAnual(fila: FilaResumenAnual): string {
@@ -293,36 +349,51 @@ function claseCabeceraMes(mes: number): string {
               :class="fila.cancelado ? 'line-through opacity-70' : ''"
             >
               <TableCell>
-                <TooltipProvider>
-                  <Tooltip :delay-duration="300">
-                    <TooltipTrigger as-child>
-                      <div class="flex w-fit max-w-[220px] items-center gap-2">
+                <div class="flex w-fit max-w-[220px] items-center gap-2">
+                  <TooltipProvider>
+                    <Tooltip :delay-duration="300">
+                      <TooltipTrigger as-child>
                         <span class="truncate" :title="fila.nombre">{{ fila.nombre }}</span>
+                      </TooltipTrigger>
+                      <TooltipContent class="flex flex-col gap-0.5">
+                        <span
+                          class="text-xs tabular-nums whitespace-nowrap"
+                          :class="claseColorImporte(saldoAnual(fila))"
+                        >
+                          Saldo año {{ anio }} (previsto): {{ formatearImporte(saldoAnual(fila)) }}
+                        </span>
+                        <span
+                          class="text-xs tabular-nums whitespace-nowrap"
+                          :class="claseColorImporte(saldoActual(fila))"
+                        >
+                          Saldo año {{ anio }} (actual): {{ formatearImporte(saldoActual(fila)) }}
+                        </span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <ModalListaMovimientos
+                    :titulo="`${fila.nombre} — ${anio}`"
+                    :movimientos="movimientosAnuales[claveAnual(fila.concepto_id)] ?? []"
+                    @movimiento-actualizado="alActualizarMovimientoDelAnio(fila.concepto_id)"
+                  >
+                    <template #disparador>
+                      <button
+                        type="button"
+                        :aria-label="`Ver los movimientos de ${fila.nombre} en todo ${anio}`"
+                        :title="`Ver los movimientos de ${fila.nombre} en todo ${anio}`"
+                        @click="cargarMovimientosDelAnio(fila.concepto_id)"
+                      >
                         <Badge
                           :class="COLOR_PERIODICIDAD[fila.periodicidad]"
                           variant="outline"
-                          class="shrink-0"
+                          class="shrink-0 cursor-pointer"
                         >
                           {{ NOMBRE_PERIODICIDAD[fila.periodicidad] }}
                         </Badge>
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent class="flex flex-col gap-0.5">
-                      <span
-                        class="text-xs tabular-nums whitespace-nowrap"
-                        :class="claseColorImporte(saldoAnual(fila))"
-                      >
-                        Saldo año {{ anio }} (previsto): {{ formatearImporte(saldoAnual(fila)) }}
-                      </span>
-                      <span
-                        class="text-xs tabular-nums whitespace-nowrap"
-                        :class="claseColorImporte(saldoActual(fila))"
-                      >
-                        Saldo año {{ anio }} (actual): {{ formatearImporte(saldoActual(fila)) }}
-                      </span>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                      </button>
+                    </template>
+                  </ModalListaMovimientos>
+                </div>
                 <div class="mt-1 flex items-center gap-1.5">
                   <Checkbox
                     :id="`cancelado-${fila.concepto_id}`"
@@ -475,7 +546,12 @@ function claseCabeceraMes(mes: number): string {
               >
                 {{ formatearImporte(total) }}
               </TableCell>
-              <TableCell class="px-1"></TableCell>
+              <TableCell
+                class="px-1 text-right tabular-nums"
+                :class="mediaMensualTotal() !== null ? claseColorImporte(mediaMensualTotal()!) : ''"
+              >
+                {{ mediaMensualTotal() !== null ? formatearImporte(mediaMensualTotal()!) : '—' }}
+              </TableCell>
               <TableCell class="px-1"></TableCell>
             </TableRow>
           </TableBody>

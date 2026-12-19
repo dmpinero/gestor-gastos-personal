@@ -206,4 +206,93 @@ describe('TablaMovimientosAgrupada', () => {
     const casillaTodas = wrapper.find('table').findAll('[role="checkbox"]')[0]!
     expect(casillaTodas.attributes('aria-checked')).toBe('true')
   })
+
+  describe('agrupado por partida del comentario', () => {
+    const movimientosConPartidas: Movimiento[] = [
+      {
+        ...movimientos[0]!,
+        id: 5,
+        comentario: 'Recibo Enero-2026: CUOTA ORDINARIA(20,00)',
+        importe: '-20.00',
+      },
+      {
+        ...movimientos[0]!,
+        id: 6,
+        comentario: 'Recibo Febrero-2026: CUOTA ORDINARIA(20,00)',
+        importe: '-20.00',
+      },
+      {
+        ...movimientos[0]!,
+        id: 7,
+        comentario: 'Recibo Marzo-2026: CUOTA EXTRA(10,00)',
+        importe: '-10.00',
+      },
+    ]
+
+    it('con más de una partida reconocible, añade un nivel más dentro de la subcategoría', async () => {
+      const wrapper = montar({ movimientos: movimientosConPartidas })
+      await expandirAlimentacionSupermercado(wrapper)
+
+      expect(wrapper.find('table').exists()).toBe(false) // nada expandido a nivel de partida todavía
+      expect(wrapper.text()).toContain('CUOTA ORDINARIA')
+      expect(wrapper.text()).toContain('CUOTA EXTRA')
+      expect(wrapper.text()).toContain(formatearImporte(-40)) // 2 × 20,00 €
+      expect(wrapper.text()).toContain(formatearImporte(-10))
+    })
+
+    it('al expandir una partida, muestra solo sus movimientos', async () => {
+      const wrapper = montar({ movimientos: movimientosConPartidas })
+      await expandirAlimentacionSupermercado(wrapper)
+
+      const botonPartida = wrapper
+        .findAll('button[aria-expanded]')
+        .find((b) => b.text().includes('CUOTA EXTRA'))!
+      await botonPartida.trigger('click')
+
+      const tabla = wrapper.find('table')
+      expect(tabla.exists()).toBe(true)
+      expect(tabla.findAll('tbody tr')).toHaveLength(1)
+      expect(tabla.text()).toContain(formatearImporte(-10))
+      expect(tabla.text()).not.toContain(formatearImporte(-20))
+    })
+
+    it('con una sola partida reconocible, no añade ese nivel (no aporta nada)', async () => {
+      const unaSolaPartida = [movimientosConPartidas[0]!, movimientosConPartidas[1]!]
+      const wrapper = montar({ movimientos: unaSolaPartida })
+      await expandirAlimentacionSupermercado(wrapper)
+
+      expect(wrapper.find('table').exists()).toBe(true) // va directo a la tabla de movimientos
+      expect(wrapper.text()).not.toContain('CUOTA ORDINARIA')
+    })
+
+    it('si algún movimiento tiene varias partidas en el mismo comentario, no se puede asignar a una sola fila: no agrupa por partida', async () => {
+      const conVariasPartidasEnUnMovimiento = [
+        {
+          ...movimientos[0]!,
+          id: 8,
+          comentario: '1. A CUOTA ORDINARIA 15,00,OBRAS 5,00',
+          importe: '-20.00',
+        },
+        movimientosConPartidas[2]!,
+      ]
+      const wrapper = montar({ movimientos: conVariasPartidasEnUnMovimiento })
+      await expandirAlimentacionSupermercado(wrapper)
+
+      expect(wrapper.find('table').exists()).toBe(true) // va directo a la tabla, sin nivel de partida
+      expect(wrapper.text()).not.toContain('CUOTA EXTRA')
+    })
+
+    it('sin comentario, dos movimientos de la misma subcategoría no se agrupan por su descripción (no son la misma partida solo por coincidir)', async () => {
+      const comprasEnLaMismaSubcategoria = [
+        { ...movimientos[0]!, id: 20, descripcion: 'Compra en Mercadona', comentario: null },
+        { ...movimientos[0]!, id: 21, descripcion: 'Compra en Carrefour', comentario: null },
+      ]
+      const wrapper = montar({ movimientos: comprasEnLaMismaSubcategoria })
+      await expandirAlimentacionSupermercado(wrapper)
+
+      const tabla = wrapper.find('table')
+      expect(tabla.exists()).toBe(true) // va directo a la tabla, sin nivel de partida
+      expect(tabla.findAll('tbody tr')).toHaveLength(2)
+    })
+  })
 })

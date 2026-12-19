@@ -68,32 +68,84 @@ export function desglosarComentario(
 }
 
 /**
- * Al agregar partidas de varios meses, una misma partida puede aparecer con
- * un prefijo pegado (p. ej. el nombre del edificio) en unos meses y sin él en
- * otros: el prefijo sólo queda pegado a la partida que va primera en el
- * comentario, y el orden de las partidas puede cambiar de un mes a otro
- * ("EDIFICIO EJEMPLO AGUA CALIENTE" un mes, "AGUA CALIENTE" otro). Fusiona cada
- * etiqueta en la más corta de la que es sufijo por palabras completas, para
- * que no queden contadas como partidas distintas.
+ * Una misma partida puede aparecer con un prefijo pegado (p. ej. el nombre
+ * del edificio) en unos meses y sin él en otros: el prefijo sólo queda
+ * pegado a la partida que va primera en el comentario, y el orden de las
+ * partidas puede cambiar de un mes a otro ("EDIFICIO EJEMPLO AGUA CALIENTE"
+ * un mes, "AGUA CALIENTE" otro). Devuelve, para cada etiqueta recibida, la
+ * etiqueta "canónica" con la que agregarla: la más corta de la que es
+ * sufijo por palabras completas (o ella misma si no lo es de ninguna).
+ */
+function etiquetasCanonicas(etiquetas: string[]): Map<string, string> {
+  const claves = [...new Set(etiquetas)].sort((a, b) => a.length - b.length)
+  const fusionadas = new Set<string>()
+  const canonica = new Map<string, string>()
+
+  for (const clave of claves) {
+    if (fusionadas.has(clave)) continue
+    canonica.set(clave, clave)
+    for (const otra of claves) {
+      if (otra === clave || fusionadas.has(otra)) continue
+      if (otra.toUpperCase().endsWith(` ${clave.toUpperCase()}`)) {
+        canonica.set(otra, clave)
+        fusionadas.add(otra)
+      }
+    }
+  }
+  return canonica
+}
+
+/**
+ * Al agregar partidas de varios meses, fusiona las que son la misma partida
+ * con el prefijo del edificio pegado de forma variable (ver
+ * `etiquetasCanonicas`), para que no queden contadas como partidas
+ * distintas.
  */
 export function combinarEtiquetasConPrefijoVariable(
   totales: Map<string, number>,
 ): Map<string, number> {
   const claves = [...totales.keys()].sort((a, b) => a.length - b.length)
-  const fusionadas = new Set<string>()
+  const canonica = etiquetasCanonicas(claves)
   const resultado = new Map<string, number>()
 
   for (const clave of claves) {
-    if (fusionadas.has(clave)) continue
-    let total = totales.get(clave)!
-    for (const otra of claves) {
-      if (otra === clave || fusionadas.has(otra)) continue
-      if (otra.toUpperCase().endsWith(` ${clave.toUpperCase()}`)) {
-        total += totales.get(otra)!
-        fusionadas.add(otra)
-      }
-    }
-    resultado.set(clave, total)
+    const etiqueta = canonica.get(clave)!
+    resultado.set(etiqueta, (resultado.get(etiqueta) ?? 0) + totales.get(clave)!)
   }
   return resultado
+}
+
+/**
+ * Agrupa movimientos por la partida de su comentario (ver
+ * `desglosarComentario`), para tablas que muestran cada movimiento como una
+ * fila propia (a diferencia de `combinarEtiquetasConPrefijoVariable`, pensada
+ * para un gráfico que solo suma importes). Un movimiento solo puede
+ * pertenecer a un grupo, así que si su comentario no se descompone en
+ * exactamente una partida no hay forma honesta de asignarlo a una sola: en
+ * ese caso se devuelve `null` para TODO el conjunto, en vez de agrupar unos
+ * movimientos sí y otros no. En particular, dos movimientos sin comentario
+ * reconocible no tienen por qué compartir partida solo por casualidad (p.
+ * ej. "Compra en Mercadona" y "Compra en Carrefour" en la misma
+ * subcategoría no son la misma partida), así que no se inventa ninguna
+ * etiqueta de respaldo para ellos.
+ */
+export function agruparMovimientosPorPartida<
+  T extends { comentario: string | null; importe: string },
+>(movimientos: T[]): Map<string, T[]> | null {
+  const etiquetaPorMovimiento: string[] = []
+  for (const movimiento of movimientos) {
+    const items = desglosarComentario(movimiento.comentario, movimiento.importe)
+    if (items.length !== 1) return null
+    etiquetaPorMovimiento.push(items[0]!.etiqueta)
+  }
+
+  const canonica = etiquetasCanonicas(etiquetaPorMovimiento)
+  const grupos = new Map<string, T[]>()
+  movimientos.forEach((movimiento, indice) => {
+    const etiqueta = canonica.get(etiquetaPorMovimiento[indice]!)!
+    const grupo = grupos.get(etiqueta)
+    if (grupo) grupo.push(movimiento)
+    else grupos.set(etiqueta, [movimiento])
+  })
+  return grupos
 }

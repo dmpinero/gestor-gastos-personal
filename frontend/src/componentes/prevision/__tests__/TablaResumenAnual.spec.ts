@@ -575,6 +575,20 @@ describe('TablaResumenAnual', () => {
     expect(celdas[13]?.text()).toBe(formatearImporte(((-4.99 + -1.0) / 2).toFixed(2)))
   })
 
+  it('la fila Total también muestra su propia media mensual (meses con dato real/ajustado de todos los conceptos)', () => {
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila(), { ...crearFila(), concepto_id: 2, nombre: 'Netflix' }],
+      totales,
+      mensajeVacio: 'Vacío',
+    })
+    const celdasTotal = wrapper.findAll('tbody tr')[2]?.findAll('td') ?? []
+
+    // Dos conceptos idénticos: mes 3 suma -9,98 (real) y mes 5 suma -2,00
+    // (ajustado); el resto, previsto (no cuenta).
+    expect(celdasTotal[13]?.text()).toBe(formatearImporte(((-9.98 + -2.0) / 2).toFixed(2)))
+  })
+
   it('sin ningún mes real o ajustado, la media mensual se muestra vacía', () => {
     const filaSinDatosReales: FilaResumenAnual = {
       concepto_id: 1,

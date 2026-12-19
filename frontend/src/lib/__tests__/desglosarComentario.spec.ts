@@ -51,6 +51,24 @@ describe('desglosarComentario', () => {
     ])
   })
 
+  it('reconoce el formato con el importe entre paréntesis tras los dos puntos', () => {
+    const items = desglosarComentario(
+      'Recibo Octubre-2026 / Bloque 1-P-2 1A: CUOTA ORDINARIA(100,37)',
+      '-100.37',
+    )
+
+    expect(items).toEqual([{ etiqueta: 'CUOTA ORDINARIA', importe: 100.37 }])
+  })
+
+  it('el formato con paréntesis ignora ruido final tras el cierre del paréntesis', () => {
+    const items = desglosarComentario(
+      'Recibo Junio-2026 / Bloque 1-P-2 1A: CUOTA EXTRA(76,35)  Estado del contrato',
+      '-76.35',
+    )
+
+    expect(items).toEqual([{ etiqueta: 'CUOTA EXTRA', importe: 76.35 }])
+  })
+
   it('un comentario sin ese patrón (texto libre) no se desglosa', () => {
     expect(desglosarComentario('Bizum enviado a ANA EJEMPLO GARCIA', '-20.00')).toEqual([])
     expect(desglosarComentario('Recategorización interna', '-10.00')).toEqual([])
@@ -70,6 +88,15 @@ describe('desglosarComentario', () => {
     const items = desglosarComentario(
       '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
       '-99.99',
+    )
+
+    expect(items).toEqual([])
+  })
+
+  it('tampoco se fía del formato con paréntesis si la suma no cuadra', () => {
+    const items = desglosarComentario(
+      'Recibo Octubre-2026 / Bloque 1-P-2 1A: CUOTA ORDINARIA(100,37)',
+      '-50.00',
     )
 
     expect(items).toEqual([])

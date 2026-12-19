@@ -150,6 +150,16 @@ function comentarioCelda(conceptoId: number, mes: number): string {
     .join('\n')
 }
 
+// Media de los meses "en rojo" (mismo criterio que mostrarDetalleMes: real o
+// ajustado, excluyendo los meses sin datos reales); null si ningún mes del
+// año tiene gasto real, para no dividir por cero.
+function mediaMensual(fila: FilaResumenAnual): string | null {
+  const valoresConDato = fila.valores.filter(mostrarDetalleMes)
+  if (valoresConDato.length === 0) return null
+  const suma = valoresConDato.reduce((total, valor) => total + Number(valor.importe), 0)
+  return (suma / valoresConDato.length).toFixed(2)
+}
+
 function saldoAnual(fila: FilaResumenAnual): string {
   return fila.valores.reduce((suma, valor) => suma + Number(valor.importe), 0).toFixed(2)
 }
@@ -267,6 +277,7 @@ function claseCabeceraMes(mes: number): string {
                 :class="`px-1 text-right ${claseCabeceraMes(indice + 1)}`"
                 >{{ mes }}</TableHead
               >
+              <TableHead class="px-1 text-right whitespace-normal">Media mensual</TableHead>
               <TableHead></TableHead>
             </TableRow>
           </TableHeader>
@@ -386,6 +397,12 @@ function claseCabeceraMes(mes: number): string {
                   </ModalListaMovimientos>
                 </div>
               </TableCell>
+              <TableCell
+                class="px-1 text-right tabular-nums"
+                :class="mediaMensual(fila) !== null ? claseColorImporte(mediaMensual(fila)!) : ''"
+              >
+                {{ mediaMensual(fila) !== null ? formatearImporte(mediaMensual(fila)!) : '—' }}
+              </TableCell>
               <TableCell class="px-1 text-right whitespace-nowrap">
                 <AlertDialog>
                   <AlertDialogTrigger as-child>
@@ -453,6 +470,7 @@ function claseCabeceraMes(mes: number): string {
               >
                 {{ formatearImporte(total) }}
               </TableCell>
+              <TableCell class="px-1"></TableCell>
               <TableCell class="px-1"></TableCell>
             </TableRow>
           </TableBody>

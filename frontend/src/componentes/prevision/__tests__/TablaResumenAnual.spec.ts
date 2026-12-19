@@ -527,4 +527,42 @@ describe('TablaResumenAnual', () => {
     expect(document.body.textContent).toContain('Bizum a Juan')
     wrapper.unmount()
   })
+
+  it('la media mensual solo cuenta los meses reales o ajustados (los previstos no entran)', () => {
+    // crearFila(): mes 3 real a -4,99 y mes 5 ajustado a -1,00; el resto, previsto.
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila()],
+      totales,
+      mensajeVacio: 'Vacío',
+    })
+    const celdas = wrapper.findAll('tbody tr')[0]?.findAll('td') ?? []
+
+    expect(celdas[13]?.text()).toBe(formatearImporte(((-4.99 + -1.0) / 2).toFixed(2)))
+  })
+
+  it('sin ningún mes real o ajustado, la media mensual se muestra vacía', () => {
+    const filaSinDatosReales: FilaResumenAnual = {
+      concepto_id: 1,
+      categoria_id: 1,
+      subcategoria_id: null,
+      nombre: 'Amazon Prime',
+      periodicidad: 'mensual',
+      valores: Array.from({ length: 12 }, (_, indice) => ({
+        mes: indice + 1,
+        importe: '-9.99',
+        origen: 'previsto' as const,
+      })),
+      cancelado: false,
+    }
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [filaSinDatosReales],
+      totales,
+      mensajeVacio: 'Vacío',
+    })
+    const celdas = wrapper.findAll('tbody tr')[0]?.findAll('td') ?? []
+
+    expect(celdas[13]?.text()).toBe('—')
+  })
 })

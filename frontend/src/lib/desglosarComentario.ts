@@ -12,7 +12,7 @@ const PATRON_SUFIJO_MES_ANIO = /\s+(?:ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NO
 
 // Formato 1: partidas separadas por comas, cada una "etiqueta" + importe con
 // coma decimal, seguido de coma (más partidas) o fin de cadena. Ej.:
-// "1. A JABONERIA 5 AGUA FRIA 30,30,AGUA CALIENTE 10,90".
+// "1. A EDIFICIO EJEMPLO AGUA FRIA 30,30,AGUA CALIENTE 10,90".
 const PATRON_PARTIDAS_SEPARADAS_POR_COMA = /([^,]+?)\s*(-?\d+,\d{2})(?:,|$)/g
 // Formato 2: una única partida tras los dos puntos, con el importe entre
 // paréntesis. Ej.: "Recibo Octubre-2026 / Bloque 1-P-2 1A:
@@ -37,13 +37,13 @@ function extraerConPatron(texto: string, patron: RegExp): ItemDesglose[] {
 }
 
 /**
- * Descompone un comentario con desglose embebido (p. ej. "1. A JABONERIA 5
- * AGUA FRIA 30,30,AGUA CALIENTE 10,90", o "Recibo Octubre-2026 / Bloque
- * 1-P-2 1A: CUOTA ORDINARIA(100,37)") en sus partidas. Devuelve `[]` si el
- * comentario no sigue ninguno de los formatos reconocidos (texto libre
- * normal) o si la suma de las partidas no coincide con el importe real del
- * movimiento: mejor no desglosar que desglosar mal un importe de dinero
- * real.
+ * Descompone un comentario con desglose embebido (p. ej. "1. A EDIFICIO
+ * EJEMPLO AGUA FRIA 30,30,AGUA CALIENTE 10,90", o "Recibo Octubre-2026 /
+ * Bloque 1-P-2 1A: CUOTA ORDINARIA(100,37)") en sus partidas. Devuelve `[]`
+ * si el comentario no sigue ninguno de los formatos reconocidos (texto
+ * libre normal) o si la suma de las partidas no coincide con el importe
+ * real del movimiento: mejor no desglosar que desglosar mal un importe de
+ * dinero real.
  */
 export function desglosarComentario(
   comentario: string | null,

@@ -125,7 +125,7 @@ def test_buscar_duplicado_ignora_diferencias_de_espaciado_en_la_descripcion(sesi
             cuenta_id=cuenta.id,
             categoria_id=categoria.id,
             fecha_valor=datetime.date(2026, 1, 1),
-            descripcion="Recibo C.P. C  CASTILLA REAL",
+            descripcion="Recibo C.P. C  EDIFICIO EJEMPLO",
             importe=Decimal("-10.00"),
             saldo=Decimal("100.00"),
         )
@@ -136,7 +136,7 @@ def test_buscar_duplicado_ignora_diferencias_de_espaciado_en_la_descripcion(sesi
         datetime.date(2026, 1, 1),
         Decimal("-10.00"),
         Decimal("100.00"),
-        "Recibo C.P. C CASTILLA REAL",
+        "Recibo C.P. C EDIFICIO EJEMPLO",
     )
 
     assert duplicado is not None
@@ -340,7 +340,7 @@ def test_listar_ids_e_importes_por_descripcion_y_mes_excluye_la_categoria_indica
             cuenta_id=cuenta.id,
             categoria_id=categoria.id,
             fecha_valor=datetime.date(2026, 3, 5),
-            descripcion="Bizum enviado a Sonia",
+            descripcion="Bizum enviado a Ana Ejemplo",
             importe=Decimal("-50.00"),
             saldo=Decimal("100.00"),
         )

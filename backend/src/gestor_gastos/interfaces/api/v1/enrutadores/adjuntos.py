@@ -6,6 +6,9 @@ from fastapi import APIRouter, Depends, UploadFile
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from gestor_gastos.aplicacion.adjunto.adjuntar_facturas_detectadas import (
+    AdjuntarFacturasDetectadas,
+)
 from gestor_gastos.aplicacion.adjunto.contar_adjuntos_por_movimiento import (
     ContarAdjuntosPorMovimiento,
 )
@@ -19,6 +22,9 @@ from gestor_gastos.configuracion import obtener_configuracion
 from gestor_gastos.infraestructura.almacenamiento.almacen_adjuntos_filesystem import (
     AlmacenAdjuntosFilesystem,
 )
+from gestor_gastos.infraestructura.importacion.lector_factura_vodafone_pdf import (
+    LectorFacturaVodafonePdf,
+)
 from gestor_gastos.infraestructura.persistencia.repositorios.repositorio_adjuntos_sqlalchemy import (  # noqa: E501
     RepositorioAdjuntosSqlAlchemy,
 )
@@ -30,7 +36,11 @@ from gestor_gastos.interfaces.api.respuestas_error import (
     RESPUESTA_CARGA_DEMASIADO_GRANDE,
     RESPUESTA_NO_ENCONTRADO,
 )
-from gestor_gastos.interfaces.api.v1.esquemas.adjuntos import AdjuntoEsquema, ConteoAdjuntosEsquema
+from gestor_gastos.interfaces.api.v1.esquemas.adjuntos import (
+    AdjuntoEsquema,
+    ConteoAdjuntosEsquema,
+    ResultadoFacturaEsquema,
+)
 
 enrutador = APIRouter(prefix="/adjuntos", tags=["Adjuntos"])
 
@@ -92,6 +102,26 @@ def conteos(sesion: Session = Depends(obtener_sesion)) -> list[ConteoAdjuntosEsq
         ConteoAdjuntosEsquema(movimiento_id=movimiento_id, cantidad=cantidad)
         for movimiento_id, cantidad in conteos_por_movimiento.items()
     ]
+
+
+@enrutador.post("/facturas", response_model=list[ResultadoFacturaEsquema])
+async def adjuntar_facturas(
+    ficheros: list[UploadFile], sesion: Session = Depends(obtener_sesion)
+) -> list[ResultadoFacturaEsquema]:
+    """Recibe uno o varios PDF de factura (descargados a mano por el
+    usuario, ver AdjuntarFacturasDetectadas) e intenta adjuntar cada uno al
+    movimiento que coincida exactamente en fecha e importe."""
+    contenidos = [(fichero.filename or "factura.pdf", await fichero.read()) for fichero in ficheros]
+    resultados = AdjuntarFacturasDetectadas(
+        RepositorioMovimientosSqlAlchemy(sesion),
+        SubirAdjunto(
+            RepositorioMovimientosSqlAlchemy(sesion),
+            RepositorioAdjuntosSqlAlchemy(sesion),
+            _almacen(),
+        ),
+        [("VODAFONE", LectorFacturaVodafonePdf())],
+    ).ejecutar(contenidos)
+    return [ResultadoFacturaEsquema(**asdict(resultado)) for resultado in resultados]
 
 
 @enrutador.get("/{id_adjunto:int}/ver", responses=RESPUESTA_NO_ENCONTRADO)

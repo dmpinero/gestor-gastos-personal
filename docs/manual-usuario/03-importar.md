@@ -45,6 +45,16 @@ Arrastra uno o varios Excel con columnas **Categoría**, **Subcategoría**,
 conceptos del Resumen anual (en vez de crearlos uno a uno desde esa
 pantalla).
 
+### Adjuntar facturas
+
+Para facturas que no llegan por email y solo se pueden descargar entrando
+con usuario y contraseña en la web del proveedor (p. ej. Vodafone): las
+descargas tú a mano y aquí arrastras una o varias de golpe. Por cada PDF
+subido, se busca el movimiento cuya fecha e importe coincidan exactamente
+con los de la factura y se le adjunta automáticamente; si no hay ninguno,
+hay varios o el PDF no tiene el formato de un proveedor soportado, se
+indica en el resultado para revisarlo a mano.
+
 ## Notas
 
 - Las categorías y subcategorías que no existan todavía se crean

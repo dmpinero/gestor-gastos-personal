@@ -6,6 +6,7 @@ import type { DriveStep } from 'driver.js'
 import { clienteApi, ErrorApi } from '@/api/cliente'
 import type {
   AnalisisImportacionExcel,
+  ResultadoFactura,
   ResumenImportacion,
   ResumenImportacionConceptosPrevistos,
 } from '@/api/tipos'
@@ -224,6 +225,48 @@ function verResumenAnual(): void {
   router.push('/resumen-anual')
 }
 
+const ficherosSeleccionadosFacturas = ref<File[]>([])
+const adjuntandoFacturas = ref(false)
+const resultadosFacturas = ref<ResultadoFactura[]>([])
+const errorFacturas = ref<string | null>(null)
+
+function onFicherosElegidosFacturas(ficheros: File[]): void {
+  ficherosSeleccionadosFacturas.value = ficheros
+  resultadosFacturas.value = []
+  errorFacturas.value = null
+}
+
+const ETIQUETAS_ESTADO_FACTURA: Record<ResultadoFactura['estado'], string> = {
+  asociada: 'asociada al movimiento',
+  sin_movimiento: 'sin movimiento con esa fecha e importe',
+  ambigua: 'varias coincidencias: revísalo a mano',
+  no_reconocida: 'PDF no reconocido como factura soportada',
+}
+
+function etiquetaResultadoFactura(resultado: ResultadoFactura): string {
+  const base = ETIQUETAS_ESTADO_FACTURA[resultado.estado]
+  return resultado.movimiento_id !== null ? `${base} Nº ${resultado.movimiento_id}` : base
+}
+
+async function adjuntarFacturas(): Promise<void> {
+  if (ficherosSeleccionadosFacturas.value.length === 0) return
+
+  adjuntandoFacturas.value = true
+  resultadosFacturas.value = []
+  errorFacturas.value = null
+  try {
+    resultadosFacturas.value = await clienteApi.subirArchivos<ResultadoFactura[]>(
+      '/adjuntos/facturas',
+      'ficheros',
+      ficherosSeleccionadosFacturas.value,
+    )
+  } catch (motivo) {
+    errorFacturas.value = (motivo as Error).message
+  } finally {
+    adjuntandoFacturas.value = false
+  }
+}
+
 function pasosTour(): DriveStep[] {
   return [
     {
@@ -240,6 +283,14 @@ function pasosTour(): DriveStep[] {
         title: 'Importar conceptos previstos',
         description:
           'Sube uno o varios Excel con las categorías, periodicidad e importe previsto de tu presupuesto anual, para darlos de alta en el Resumen anual de una vez.',
+      },
+    },
+    {
+      element: '[data-tour="adjuntar-facturas"]',
+      popover: {
+        title: 'Adjuntar facturas',
+        description:
+          'Sube una o varias facturas en PDF (descargadas a mano de la web del proveedor, p. ej. Vodafone) y se adjuntan solas al movimiento cuya fecha e importe coincidan exactamente.',
       },
     },
   ]
@@ -410,6 +461,45 @@ useRegistrarTourPagina({ pasos: pasosTour })
           Ver en Resumen anual
         </Button>
       </div>
+    </section>
+
+    <section class="mt-10 border-t pt-8" data-tour="adjuntar-facturas">
+      <h2 class="text-xl font-semibold">Adjuntar facturas</h2>
+      <p class="text-muted-foreground mt-2">
+        Sube una o varias facturas en PDF descargadas a mano de la web del proveedor (p. ej.
+        Vodafone): se adjuntan solas al movimiento cuya fecha e importe coincidan exactamente.
+      </p>
+
+      <form class="mt-4 flex flex-col items-start gap-3" @submit.prevent="adjuntarFacturas">
+        <ZonaSoltarFichero
+          :ficheros-seleccionados="ficherosSeleccionadosFacturas"
+          etiqueta="facturas en PDF"
+          accept=".pdf"
+          class="w-full"
+          @ficheros-elegidos="onFicherosElegidosFacturas"
+        />
+        <Button
+          type="submit"
+          variant="success"
+          :disabled="ficherosSeleccionadosFacturas.length === 0 || adjuntandoFacturas"
+        >
+          {{ adjuntandoFacturas ? 'Adjuntando…' : 'Adjuntar' }}
+        </Button>
+      </form>
+
+      <p v-if="errorFacturas" class="mt-4 text-sm text-destructive" role="alert">
+        {{ errorFacturas }}
+      </p>
+
+      <ul
+        v-if="resultadosFacturas.length > 0"
+        class="mt-6 space-y-1 rounded-lg border p-4 text-sm"
+        data-test="resultado-adjuntar-facturas"
+      >
+        <li v-for="resultado in resultadosFacturas" :key="resultado.nombre_fichero">
+          {{ resultado.nombre_fichero }}: {{ etiquetaResultadoFactura(resultado) }}
+        </li>
+      </ul>
     </section>
   </section>
 </template>

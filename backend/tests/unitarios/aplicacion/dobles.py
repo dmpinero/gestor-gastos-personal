@@ -203,6 +203,18 @@ class RepositorioMovimientosFalso:
             None,
         )
 
+    def buscar_por_fecha_importe_y_descripcion(
+        self, fecha_valor: datetime.date, importe: Decimal, fragmento_descripcion: str
+    ) -> list[Movimiento]:
+        fragmento = fragmento_descripcion.upper()
+        return [
+            m
+            for m in self._movimientos.values()
+            if m.fecha_valor == fecha_valor
+            and m.importe == importe
+            and fragmento in m.descripcion.upper()
+        ]
+
     def contar_movimientos_por_cuenta(self, id_cuenta: int) -> int:
         return sum(1 for m in self._movimientos.values() if m.cuenta_id == id_cuenta)
 

@@ -43,6 +43,15 @@ class RepositorioMovimientos(Protocol):
         detectarían como el mismo movimiento."""
         ...
 
+    def buscar_por_fecha_importe_y_descripcion(
+        self, fecha_valor: datetime.date, importe: Decimal, fragmento_descripcion: str
+    ) -> list[Movimiento]:
+        """Busca en TODAS las cuentas (a diferencia de buscar_duplicado, que
+        es por cuenta): coincidencia exacta de fecha e importe y
+        descripción que contenga fragmento_descripcion, sin distinguir
+        mayúsculas/minúsculas."""
+        ...
+
     def contar_movimientos_por_cuenta(self, id_cuenta: int) -> int: ...
 
     def contar_movimientos_por_categoria(self, id_categoria: int) -> int: ...

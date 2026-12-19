@@ -261,6 +261,12 @@ export interface ResumenImportacionConceptosPrevistos {
   subcategorias_creadas: string[]
 }
 
+export interface ResultadoFactura {
+  nombre_fichero: string
+  estado: 'asociada' | 'sin_movimiento' | 'ambigua' | 'no_reconocida'
+  movimiento_id: number | null
+}
+
 export interface ResumenImportacionDatosCompletos {
   cuentas_importadas: number
   categorias_importadas: number

@@ -143,6 +143,71 @@ def test_buscar_duplicado_ignora_diferencias_de_espaciado_en_la_descripcion(sesi
     assert duplicado.id == creado.id
 
 
+def test_buscar_por_fecha_importe_y_descripcion_cruza_cuentas(sesion_bd) -> None:
+    cuenta, categoria = _preparar_cuenta_y_categoria(sesion_bd)
+    otra_cuenta = RepositorioCuentasSqlAlchemy(sesion_bd).crear(
+        CuentaBancaria(numero_cuenta="ES01")
+    )
+    repositorio = RepositorioMovimientosSqlAlchemy(sesion_bd)
+    coincide = repositorio.crear(
+        Movimiento(
+            cuenta_id=cuenta.id,
+            categoria_id=categoria.id,
+            fecha_valor=datetime.date(2026, 12, 11),
+            descripcion="Recibo VODAFONE",
+            importe=Decimal("-64.94"),
+            saldo=Decimal("1000.00"),
+        )
+    )
+    repositorio.crear(
+        Movimiento(
+            cuenta_id=otra_cuenta.id,
+            categoria_id=categoria.id,
+            fecha_valor=datetime.date(2026, 12, 11),
+            descripcion="Compra en otro comercio",
+            importe=Decimal("-64.94"),
+            saldo=Decimal("500.00"),
+        )
+    )
+
+    encontrados = repositorio.buscar_por_fecha_importe_y_descripcion(
+        datetime.date(2026, 12, 11), Decimal("-64.94"), "vodafone"
+    )
+
+    assert [m.id for m in encontrados] == [coincide.id]
+
+
+def test_buscar_por_fecha_importe_y_descripcion_varias_coincidencias(sesion_bd) -> None:
+    cuenta, categoria = _preparar_cuenta_y_categoria(sesion_bd)
+    repositorio = RepositorioMovimientosSqlAlchemy(sesion_bd)
+    primero = repositorio.crear(
+        Movimiento(
+            cuenta_id=cuenta.id,
+            categoria_id=categoria.id,
+            fecha_valor=datetime.date(2026, 12, 11),
+            descripcion="Recibo VODAFONE",
+            importe=Decimal("-64.94"),
+            saldo=Decimal("1000.00"),
+        )
+    )
+    segundo = repositorio.crear(
+        Movimiento(
+            cuenta_id=cuenta.id,
+            categoria_id=categoria.id,
+            fecha_valor=datetime.date(2026, 12, 11),
+            descripcion="Recibo VODAFONE ESPANA S.A.U.",
+            importe=Decimal("-64.94"),
+            saldo=Decimal("900.00"),
+        )
+    )
+
+    encontrados = repositorio.buscar_por_fecha_importe_y_descripcion(
+        datetime.date(2026, 12, 11), Decimal("-64.94"), "vodafone"
+    )
+
+    assert {m.id for m in encontrados} == {primero.id, segundo.id}
+
+
 def test_contar_movimientos_por_cuenta_categoria_y_subcategoria(sesion_bd) -> None:
     cuenta, categoria = _preparar_cuenta_y_categoria(sesion_bd)
     repositorio = RepositorioMovimientosSqlAlchemy(sesion_bd)

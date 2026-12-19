@@ -130,6 +130,18 @@ class RepositorioMovimientosSqlAlchemy:
                 return _a_entidad(modelo)
         return None
 
+    def buscar_por_fecha_importe_y_descripcion(
+        self, fecha_valor: datetime.date, importe: Decimal, fragmento_descripcion: str
+    ) -> list[Movimiento]:
+        modelos = self._sesion.scalars(
+            select(MovimientoModelo).where(
+                MovimientoModelo.fecha_valor == fecha_valor,
+                MovimientoModelo.importe == importe,
+                MovimientoModelo.descripcion.icontains(fragmento_descripcion),
+            )
+        ).all()
+        return [_a_entidad(m) for m in modelos]
+
     def contar_movimientos_por_cuenta(self, id_cuenta: int) -> int:
         return self._sesion.scalar(
             select(func.count())

@@ -402,6 +402,40 @@ describe('TablaResumenAnual', () => {
     expect(wrapper.emitted('movimiento-editado')).toHaveLength(1)
   })
 
+  it('al editar un movimiento, invalida también el caché de OTRAS celdas ya abiertas (pueden haber recibido el movimiento recategorizado)', async () => {
+    const wrapper = montar({
+      titulo: 'Gastos',
+      filas: [crearFila()],
+      totales,
+      mensajeVacio: 'Vacío',
+    })
+    const tienda = useTiendaPrevisiones()
+    const espia = vi.spyOn(tienda, 'listarMovimientosDeConcepto').mockResolvedValue([])
+    const celdas = wrapper.findAll('tbody tr')[0]?.findAll('td') ?? []
+
+    // Se abren dos celdas distintas (mes 3 = real, mes 5 = ajustado): ambas
+    // quedan cacheadas.
+    await celdas[3]!.get('button').trigger('mouseenter')
+    await celdas[5]!.get('button').trigger('mouseenter')
+    await esperarMicrotareas()
+    expect(espia).toHaveBeenCalledTimes(2)
+
+    // Se edita un movimiento desde la celda del mes 3 (p. ej. recategorizado
+    // a otro concepto, que podría ser justo el de la celda del mes 5).
+    const modalMes3 = celdas[3]!.findComponent(ModalListaMovimientos)
+    modalMes3.vm.$emit('movimiento-actualizado', crearMovimiento())
+    await esperarMicrotareas()
+    await wrapper.vm.$nextTick()
+    expect(espia).toHaveBeenCalledTimes(3) // recarga la celda del mes 3
+
+    // Sin la invalidación, volver a pasar el ratón por el mes 5 no pediría
+    // nada (cache hit) y se quedaría con los movimientos de antes de editar.
+    await celdas[5]!.get('button').trigger('mouseenter')
+    await esperarMicrotareas()
+    expect(espia).toHaveBeenCalledTimes(4)
+    expect(espia).toHaveBeenNthCalledWith(4, 1, 2026, 5)
+  })
+
   it('al pasar el ratón por una celda prevista no pide ningún movimiento', async () => {
     const wrapper = montar({
       titulo: 'Gastos',

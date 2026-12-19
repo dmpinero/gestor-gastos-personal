@@ -2,10 +2,10 @@
 import { onMounted, ref } from 'vue'
 import { Paperclip } from '@lucide/vue'
 
-import { urlRecurso } from '@/api/cliente'
 import { formatearFecha } from '@/lib/formato'
 import { useTiendaAdjuntos } from '@/stores/adjuntos'
 import DialogoConfirmarEliminacion from '@/componentes/compartido/DialogoConfirmarEliminacion.vue'
+import ModalVisorPdf from '@/componentes/compartido/ModalVisorPdf.vue'
 import ZonaSoltarFichero from '@/componentes/importacion/ZonaSoltarFichero.vue'
 import { Button } from '@/componentes/ui/button'
 import { Label } from '@/componentes/ui/label'
@@ -14,6 +14,7 @@ const props = defineProps<{ movimientoId: number }>()
 
 const tienda = useTiendaAdjuntos()
 const ficherosSeleccionados = ref<File[]>([])
+const visor = ref<InstanceType<typeof ModalVisorPdf>>()
 
 function formatearTamanio(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -59,14 +60,14 @@ onMounted(() => {
         :key="adjunto.id"
         class="bg-muted/40 flex items-center gap-2 rounded-md border p-2 text-sm"
       >
-        <a
-          :href="urlRecurso(`/adjuntos/${adjunto.id}/ver`)"
-          target="_blank"
-          rel="noopener"
-          class="min-w-0 flex-1 truncate underline-offset-2 hover:underline"
+        <button
+          type="button"
+          class="min-w-0 flex-1 truncate text-left underline-offset-2 hover:underline"
           :title="adjunto.nombre_original"
-          >{{ adjunto.nombre_original }}</a
+          @click="visor?.abrir(`/adjuntos/${adjunto.id}/ver`, adjunto.nombre_original)"
         >
+          {{ adjunto.nombre_original }}
+        </button>
         <span class="text-muted-foreground shrink-0 text-xs">{{
           formatearTamanio(adjunto.tamanio_bytes)
         }}</span>
@@ -100,4 +101,5 @@ onMounted(() => {
       }}</Button
     >
   </div>
+  <ModalVisorPdf ref="visor" />
 </template>

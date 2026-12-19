@@ -203,6 +203,24 @@ function mediaMensual(fila: FilaResumenAnual): string | null {
   return (suma / valoresConDato.length).toFixed(2)
 }
 
+// Misma regla que mediaMensual, pero para la fila "Total": se suma, mes a
+// mes, el importe confirmado (no previsto) de TODOS los conceptos, y se
+// promedia solo entre los meses donde esa suma no es cero.
+function mediaMensualTotal(): string | null {
+  const sumasPorMes = Array.from({ length: 12 }, (_, indice) => {
+    const mes = indice + 1
+    return props.filas.reduce((total, fila) => {
+      const valor = fila.valores.find((v) => v.mes === mes)
+      if (!valor || valor.origen === 'previsto') return total
+      return total + Number(valor.importe)
+    }, 0)
+  })
+  const mesesConDato = sumasPorMes.filter((suma) => suma !== 0)
+  if (mesesConDato.length === 0) return null
+  const total = mesesConDato.reduce((suma, valor) => suma + valor, 0)
+  return (total / mesesConDato.length).toFixed(2)
+}
+
 function saldoAnual(fila: FilaResumenAnual): string {
   return fila.valores.reduce((suma, valor) => suma + Number(valor.importe), 0).toFixed(2)
 }
@@ -528,7 +546,12 @@ function claseCabeceraMes(mes: number): string {
               >
                 {{ formatearImporte(total) }}
               </TableCell>
-              <TableCell class="px-1"></TableCell>
+              <TableCell
+                class="px-1 text-right tabular-nums"
+                :class="mediaMensualTotal() !== null ? claseColorImporte(mediaMensualTotal()!) : ''"
+              >
+                {{ mediaMensualTotal() !== null ? formatearImporte(mediaMensualTotal()!) : '—' }}
+              </TableCell>
               <TableCell class="px-1"></TableCell>
             </TableRow>
           </TableBody>

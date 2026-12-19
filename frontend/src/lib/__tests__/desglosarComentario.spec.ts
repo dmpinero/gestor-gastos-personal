@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { desglosarComentario } from '../desglosarComentario'
+
+describe('desglosarComentario', () => {
+  it('descompone un comentario de agua con dos partidas', () => {
+    const items = desglosarComentario(
+      '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+      '-40.16',
+    )
+
+    expect(items).toEqual([
+      { etiqueta: 'EDIFICIO EJEMPLO AGUA FRIA', importe: 29.26 },
+      { etiqueta: 'AGUA CALIENTE', importe: 10.9 },
+    ])
+  })
+
+  it('descompone un comentario de comunidad con cuatro partidas, quitando el sufijo de mes/año', () => {
+    const items = desglosarComentario(
+      '1. A EDIFICIO EJEMPLO CUOTA ORDINARIA SEP./2026 133,66,OBRAS ACCESIBILIDAD 27,58,G.19 23,46,G.19 8,24',
+      '-192.94',
+    )
+
+    expect(items).toEqual([
+      { etiqueta: 'EDIFICIO EJEMPLO CUOTA ORDINARIA', importe: 133.66 },
+      { etiqueta: 'OBRAS ACCESIBILIDAD', importe: 27.58 },
+      { etiqueta: 'G.19', importe: 23.46 },
+      { etiqueta: 'G.19', importe: 8.24 },
+    ])
+  })
+
+  it('reconoce el prefijo de numeración con código de propiedad ("J5 1. A ")', () => {
+    const items = desglosarComentario(
+      'J5 1. A EDIFICIO EJEMPLO AGUA CALIENTE 10,90,CALEFACCION 33,68',
+      '-44.58',
+    )
+
+    expect(items).toEqual([
+      { etiqueta: 'EDIFICIO EJEMPLO AGUA CALIENTE', importe: 10.9 },
+      { etiqueta: 'CALEFACCION', importe: 33.68 },
+    ])
+  })
+
+  it('un comentario de una sola partida, sin prefijo de numeración, también se reconoce', () => {
+    const items = desglosarComentario(
+      'G.19 EDIFICIO EJEMPLO INSTALACION BANDEJAS GARAJE 147,02',
+      '-147.02',
+    )
+
+    expect(items).toEqual([
+      { etiqueta: 'G.19 EDIFICIO EJEMPLO INSTALACION BANDEJAS GARAJE', importe: 147.02 },
+    ])
+  })
+
+  it('un comentario sin ese patrón (texto libre) no se desglosa', () => {
+    expect(desglosarComentario('Bizum enviado a ANA EJEMPLO GARCIA', '-20.00')).toEqual([])
+    expect(desglosarComentario('Recategorización interna', '-10.00')).toEqual([])
+    expect(
+      desglosarComentario(
+        'CIUDAD EJEMPLO IBI URBANA 1er SEMESTRE 2026 CL CALLE EJEMPLO, 0001 BLQ.9',
+        '-218.28',
+      ),
+    ).toEqual([])
+  })
+
+  it('sin comentario, no se desglosa', () => {
+    expect(desglosarComentario(null, '-10.00')).toEqual([])
+  })
+
+  it('si la suma de las partidas no cuadra con el importe real, no se fía del parseo', () => {
+    const items = desglosarComentario(
+      '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+      '-99.99',
+    )
+
+    expect(items).toEqual([])
+  })
+})

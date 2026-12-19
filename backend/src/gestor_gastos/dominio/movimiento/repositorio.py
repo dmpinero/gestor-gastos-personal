@@ -39,8 +39,8 @@ class RepositorioMovimientos(Protocol):
         """Compara `descripcion` con espacios internos colapsados: dos
         exportaciones del mismo extracto bancario en momentos distintos
         pueden formatear el espaciado de forma distinta (p.ej. "C.P. C
-        CASTILLA REAL" frente a "C.P. C  CASTILLA REAL"), y sin esto no se
-        detectarían como el mismo movimiento."""
+        EDIFICIO EJEMPLO" frente a "C.P. C  EDIFICIO EJEMPLO"), y sin esto no
+        se detectarían como el mismo movimiento."""
         ...
 
     def buscar_por_fecha_importe_y_descripcion(

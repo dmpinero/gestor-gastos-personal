@@ -547,7 +547,7 @@ def test_resumen_anual_no_duplica_un_movimiento_que_coincide_por_categoria_y_por
         cuenta_id=cuenta.id,
         categoria_id=bizum.id,
         fecha_valor=datetime.date(2026, 1, 5),
-        descripcion="Bizum enviado a Sonia",
+        descripcion="Bizum enviado a Ana Ejemplo",
         importe=Decimal("-50.00"),
         saldo=Decimal("100.00"),
     )
@@ -1060,7 +1060,7 @@ def test_cargar_acumulado_real_no_duplica_un_movimiento_que_coincide_por_categor
         cuenta_id=cuenta.id,
         categoria_id=bizum.id,
         fecha_valor=datetime.date(2026, 1, 5),
-        descripcion="Bizum enviado a Sonia",
+        descripcion="Bizum enviado a Ana Ejemplo",
         importe=Decimal("-50.00"),
         saldo=Decimal("100.00"),
     )

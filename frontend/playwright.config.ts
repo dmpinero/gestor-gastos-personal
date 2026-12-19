@@ -3,7 +3,12 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Si PLAYWRIGHT_BASE_URL está definida (p. ej. en el workflow de e2e.yml, contra la
 // pila de docker compose) se usa esa URL y no se arranca un servidor local propio.
-const urlBaseExterna = process.env.PLAYWRIGHT_BASE_URL
+//
+// En local, por defecto se usa el entorno de pruebas "copia" (docker-compose.copia.yml,
+// puerto 5180) en vez del entorno real (5173): los tests E2E nunca deben tocar los
+// datos reales. Si de verdad hace falta correr contra el servidor de desarrollo de Vite,
+// pásalo explícitamente con PLAYWRIGHT_BASE_URL=http://localhost:5173.
+const urlBaseExterna = process.env.PLAYWRIGHT_BASE_URL ?? (process.env.CI ? undefined : 'http://localhost:5180')
 
 /**
  * See https://playwright.dev/docs/test-configuration.

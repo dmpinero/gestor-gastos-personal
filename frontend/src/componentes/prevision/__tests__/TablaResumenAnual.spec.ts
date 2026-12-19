@@ -238,7 +238,7 @@ describe('TablaResumenAnual', () => {
     )
     const celdaConcepto = wrapper.findAll('tbody tr')[0]?.findAll('td')[0]
 
-    await celdaConcepto!.get('div').trigger('focus')
+    await celdaConcepto!.get('span').trigger('focus')
     await esperarMicrotareas()
     await wrapper.vm.$nextTick()
 
@@ -612,5 +612,58 @@ describe('TablaResumenAnual', () => {
     const celdas = wrapper.findAll('tbody tr')[0]?.findAll('td') ?? []
 
     expect(celdas[13]?.text()).toBe('—')
+  })
+
+  it('al pulsar la etiqueta de periodicidad, carga y junta los movimientos de los 12 meses del concepto', async () => {
+    const wrapper = montar(
+      { titulo: 'Gastos', filas: [crearFila()], totales, mensajeVacio: 'Vacío' },
+      { attachTo: document.body },
+    )
+    const tienda = useTiendaPrevisiones()
+    const espia = vi
+      .spyOn(tienda, 'listarMovimientosDeConcepto')
+      .mockImplementation(async (_conceptoId, _anio, mes) => {
+        if (mes === 3) return [crearMovimiento({ id: 30, descripcion: 'De marzo' })]
+        if (mes === 5) return [crearMovimiento({ id: 50, descripcion: 'De mayo' })]
+        return []
+      })
+
+    const boton = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Ver los movimientos de"]',
+    )
+    boton?.click()
+    await esperarMicrotareas()
+    await wrapper.vm.$nextTick()
+
+    expect(espia).toHaveBeenCalledTimes(12)
+    expect(document.body.textContent).toContain('De marzo')
+    expect(document.body.textContent).toContain('De mayo')
+    wrapper.unmount()
+  })
+
+  it('al editar un movimiento desde la modal del año completo, la vuelve a cargar y avisa al padre', async () => {
+    const wrapper = montar(
+      { titulo: 'Gastos', filas: [crearFila()], totales, mensajeVacio: 'Vacío' },
+      { attachTo: document.body },
+    )
+    const tienda = useTiendaPrevisiones()
+    const espia = vi.spyOn(tienda, 'listarMovimientosDeConcepto').mockResolvedValue([])
+
+    const boton = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Ver los movimientos de"]',
+    )
+    boton?.click()
+    await esperarMicrotareas()
+    await wrapper.vm.$nextTick()
+    expect(espia).toHaveBeenCalledTimes(12)
+
+    const modal = wrapper.findAllComponents(ModalListaMovimientos)[0]
+    modal!.vm.$emit('movimiento-actualizado', crearMovimiento())
+    await esperarMicrotareas()
+    await wrapper.vm.$nextTick()
+
+    expect(espia).toHaveBeenCalledTimes(24) // se repiten los 12 meses
+    expect(wrapper.emitted('movimiento-editado')).toHaveLength(1)
+    wrapper.unmount()
   })
 })

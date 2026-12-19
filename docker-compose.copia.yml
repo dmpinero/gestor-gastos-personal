@@ -1,0 +1,70 @@
+
+# Entorno de pruebas, aislado por completo del real (docker-compose.yml):
+# otra base de datos, otro volumen de adjuntos y otros puertos. Aquí es donde
+# se verifican los cambios (tests E2E, pruebas manuales, y la revisión del
+# usuario antes de fusionar una PR) — nunca contra el real.
+#
+# Reconstruir con el código actual:
+#   docker compose -p gestor-gastos-copia -f docker-compose.copia.yml up -d --build
+#
+# Refrescar los datos con una copia de los reales (p. ej. tras limpiar algo
+# en el real, o periódicamente):
+#   docker exec gestor-gastos-copia-mysql-1 sh -c 'mysql -ugestor -pgestor -e "DROP DATABASE gestor_gastos; CREATE DATABASE gestor_gastos;"'
+#   docker exec gestor-gastos-personal-mysql-1 mysqldump -ugestor -pgestor gestor_gastos | docker exec -i gestor-gastos-copia-mysql-1 mysql -ugestor -pgestor gestor_gastos
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: gestor_gastos
+      MYSQL_USER: gestor
+      MYSQL_PASSWORD: gestor
+      MYSQL_ROOT_PASSWORD: raiz
+    ports:
+      - "3310:3306"
+    volumes:
+      - datos_mysql_copia:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ugestor", "-pgestor"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      ENTORNO: desarrollo
+      URL_BASE_DATOS: mysql+pymysql://gestor:gestor@mysql:3306/gestor_gastos?charset=utf8mb4
+      RUTA_ADJUNTOS: /datos/adjuntos
+    volumes:
+      - datos_adjuntos_copia:/datos/adjuntos
+    ports:
+      - "8010:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/v1/salud')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      URL_BACKEND: http://backend:8000
+    ports:
+      - "5180:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  datos_mysql_copia:
+  datos_adjuntos_copia:

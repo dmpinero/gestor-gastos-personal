@@ -45,6 +45,8 @@ _RUTAS_SIN_VALIDACION_ACEPTACION_POSITIVA = {
     # el fichero adjunto no puede estar vacío (mismo motivo que
     # /api/v1/movimientos/importar).
     "/api/v1/adjuntos/movimiento/{movimiento_id}",
+    # la lista de ficheros de factura no puede estar vacía (mismo motivo).
+    "/api/v1/adjuntos/facturas",
     # el fichero Excel a analizar tampoco puede estar vacío (mismo motivo).
     "/api/v1/movimientos/importar/analizar",
     # el cuerpo de /confirmar incluye filas con importe/saldo, igualmente
@@ -69,6 +71,14 @@ _RUTAS_SIN_VALIDACION_RECHAZO_NEGATIVO = {
     # error de negocio de esta ruta, es la misma laxitud de Pydantic que
     # afecta a cualquier campo bool de la API.
     "/api/v1/movimientos/importar/confirmar",
+    # Un elemento de "ficheros" que no es un fichero real (p. ej. un entero,
+    # mutado por el fuzzing) igualmente llega como bytes al endpoint
+    # multipart: no hay forma de validar en el esquema "esto es un fichero
+    # de verdad", así que se procesa con normalidad (y el PDF, al no tener el
+    # formato esperado, simplemente sale como "no_reconocida"). Misma
+    # laxitud de Starlette con multipart que afecta a cualquier endpoint de
+    # subida de ficheros, solo que aquí se expresa como "items" de un array.
+    "/api/v1/adjuntos/facturas",
 }
 
 # Un Decimal con magnitud extrema (p. ej. 5.22E-155) se serializa en

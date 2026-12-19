@@ -105,6 +105,26 @@ async function subirArchivo<T>(ruta: string, campo: string, fichero: File): Prom
   return (await respuesta.json()) as T
 }
 
+/** Como `subirArchivo`, pero para endpoints que procesan varios ficheros en
+ * una sola petición (todos bajo el mismo nombre de campo), en vez de subirlos
+ * uno a uno. */
+async function subirArchivos<T>(ruta: string, campo: string, ficheros: File[]): Promise<T> {
+  const formData = new FormData()
+  for (const fichero of ficheros) formData.append(campo, fichero)
+
+  const respuesta = await fetch(`${URL_BASE_API}${ruta}`, {
+    method: 'POST',
+    body: formData,
+  })
+
+  if (!respuesta.ok) {
+    const { mensaje, traza } = await extraerDetalleError(respuesta)
+    throw new ErrorApi(respuesta.status, mensaje, traza)
+  }
+
+  return (await respuesta.json()) as T
+}
+
 interface EventoNdjson {
   tipo: string
   procesadas?: number
@@ -183,6 +203,7 @@ export const clienteApi = {
     peticion<T>('PUT', ruta, { cuerpo, token }),
   eliminar: <T>(ruta: string, token?: string | null) => peticion<T>('DELETE', ruta, { token }),
   subirArchivo,
+  subirArchivos,
   subirArchivoConProgreso,
   descargar,
 }

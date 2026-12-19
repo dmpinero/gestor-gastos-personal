@@ -7,6 +7,7 @@ import { formatearImporte } from '@/lib/formato'
 import { useTiendaCategorias } from '@/stores/categorias'
 import { useTiendaCuentas } from '@/stores/cuentas'
 import { useTiendaMovimientos } from '@/stores/movimientos'
+import GraficoCircularDistribucion from '../GraficoCircularDistribucion.vue'
 import ModalListaMovimientos from '../ModalListaMovimientos.vue'
 
 const movimientos: Movimiento[] = [
@@ -237,6 +238,92 @@ describe('ModalListaMovimientos', () => {
     await nextTick()
 
     expect(document.body.querySelector('table')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('sin movimientos con desglose en el comentario, no aparece el botón de alternar', async () => {
+    const wrapper = montar()
+    await wrapper.get('button').trigger('click')
+
+    const botonDistribucion = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Ver distribución por categoría"]',
+    )
+    botonDistribucion?.click()
+    await nextTick()
+
+    expect(document.body.textContent).toContain('Distribución por categoría')
+    expect(
+      Array.from(document.body.querySelectorAll('button')).some((b) =>
+        b.textContent?.includes('Ver desglose del comentario'),
+      ),
+    ).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('con un movimiento con desglose en el comentario, alternar muestra las partidas en vez de la categoría', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const tiendaCuentas = useTiendaCuentas()
+    tiendaCuentas.cuentas = [
+      {
+        id: 10,
+        numero_cuenta: 'ES00 1111',
+        alias: 'Nómina',
+        entidad_bancaria: null,
+        moneda: 'EUR',
+        titular: null,
+      },
+    ]
+    const tiendaCategorias = useTiendaCategorias()
+    tiendaCategorias.categorias = [
+      { categoria: { id: 100, nombre: 'Gastos mantenimiento pisos' }, subcategorias: [] },
+    ]
+
+    const movimientoConDesglose: Movimiento = {
+      id: 10,
+      cuenta_id: 10,
+      categoria_id: 100,
+      subcategoria_id: null,
+      fecha_valor: '2026-09-02',
+      descripcion: 'Recibo C.P. ADMINISTRADOR EJEMPLO',
+      comentario: '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+      importe: '-40.16',
+      saldo: '100.00',
+    }
+
+    const wrapper = mount(ModalListaMovimientos, {
+      attachTo: document.body,
+      global: { plugins: [pinia] },
+      props: {
+        titulo: 'Agua Fria y agua caliente — Sep 2026',
+        movimientos: [movimientoConDesglose],
+      },
+    })
+    await wrapper.get('button').trigger('click')
+
+    const botonDistribucion = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Ver distribución por categoría"]',
+    )
+    botonDistribucion?.click()
+    await nextTick()
+
+    const botonAlternar = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ver desglose del comentario'),
+    ) as HTMLButtonElement
+    expect(botonAlternar).toBeTruthy()
+
+    let grafico = wrapper.findComponent(GraficoCircularDistribucion)
+    expect(grafico.props('items')).toEqual([{ nombre: 'Gastos mantenimiento pisos', total: 40.16 }])
+
+    botonAlternar.click()
+    await nextTick()
+
+    expect(document.body.textContent).toContain('Desglose por concepto')
+    grafico = wrapper.findComponent(GraficoCircularDistribucion)
+    expect(grafico.props('items')).toEqual([
+      { nombre: 'EDIFICIO EJEMPLO AGUA FRIA', total: 29.26 },
+      { nombre: 'AGUA CALIENTE', total: 10.9 },
+    ])
     wrapper.unmount()
   })
 })

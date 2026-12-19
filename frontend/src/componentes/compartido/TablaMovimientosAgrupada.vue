@@ -1,32 +1,13 @@
 <script setup lang="ts">
-import { ChevronRight, Pencil } from '@lucide/vue'
+import { ChevronRight } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import type { Movimiento } from '@/api/tipos'
-import {
-  claseColorImporte,
-  claseFondoImporte,
-  formatearFecha,
-  formatearImporte,
-  formatearPorcentaje,
-} from '@/lib/formato'
+import { agruparMovimientosPorPartida } from '@/lib/desglosarComentario'
+import { formatearImporte, formatearPorcentaje } from '@/lib/formato'
 import { agruparMovimientosParaTabla } from '@/lib/movimientosPorCategoria'
 import { useTiendaAdjuntos } from '@/stores/adjuntos'
 import { useTiendaCategorias } from '@/stores/categorias'
-import { useTiendaCuentas } from '@/stores/cuentas'
-import BotonCopiarImporte from '@/componentes/compartido/BotonCopiarImporte.vue'
-import IconoAdjuntos from '@/componentes/compartido/IconoAdjuntos.vue'
-import IconoComentario from '@/componentes/compartido/IconoComentario.vue'
-import IconoOrigenPdf from '@/componentes/compartido/IconoOrigenPdf.vue'
-import { Button } from '@/componentes/ui/button'
-import { Checkbox } from '@/componentes/ui/checkbox'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/componentes/ui/table'
+import TablaFilasMovimientos from '@/componentes/compartido/TablaFilasMovimientos.vue'
 
 const props = defineProps<{ movimientos: Movimiento[]; seleccionados?: Set<number> }>()
 const emit = defineEmits<{
@@ -36,7 +17,6 @@ const emit = defineEmits<{
 
 const tiendaAdjuntos = useTiendaAdjuntos()
 const tiendaCategorias = useTiendaCategorias()
-const tiendaCuentas = useTiendaCuentas()
 
 onMounted(() => {
   if (Object.keys(tiendaAdjuntos.conteos).length === 0) tiendaAdjuntos.cargarConteos()
@@ -55,11 +35,6 @@ function nombreSubcategoria(idSubcategoria: number | null): string {
     if (sub) return sub.nombre
   }
   return ''
-}
-
-function nombreCuenta(idCuenta: number): string {
-  const cuenta = tiendaCuentas.cuentas.find((c) => c.id === idCuenta)
-  return cuenta ? (cuenta.alias ?? cuenta.numero_cuenta) : ''
 }
 
 const grupos = computed(() =>
@@ -117,8 +92,41 @@ function alternarSubcategoria(clave: string): void {
   subcategoriasAbiertas.value = nuevo
 }
 
-function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
-  return movimientos.length > 0 && movimientos.every((m) => props.seleccionados?.has(m.id))
+const partidasAbiertas = ref<Set<string>>(new Set())
+
+function clavePartida(claveSubcategoria: string, etiqueta: string): string {
+  return `${claveSubcategoria}:${etiqueta}`
+}
+
+function alternarPartida(clave: string): void {
+  const nuevo = new Set(partidasAbiertas.value)
+  if (nuevo.has(clave)) nuevo.delete(clave)
+  else nuevo.add(clave)
+  partidasAbiertas.value = nuevo
+}
+
+// Si el comentario de los movimientos de una subcategoría trae un desglose
+// reconocible (ver desglosarComentario.ts) y cada movimiento se puede
+// asignar a una única partida, se muestra un nivel más para distinguirlas
+// (p. ej. "CUOTA ORDINARIA" / "CUOTA EXTRA" dentro de una misma
+// subcategoría). Con una sola partida no aporta nada mostrar ese nivel.
+function partidasDeSubgrupo(movimientos: Movimiento[]): Map<string, Movimiento[]> | null {
+  const partidas = agruparMovimientosPorPartida(movimientos, (m) => m.descripcion)
+  return partidas !== null && partidas.size > 1 ? partidas : null
+}
+
+function totalGastado(movimientos: Movimiento[]): number {
+  return movimientos
+    .map((m) => Number(m.importe))
+    .filter((importe) => importe < 0)
+    .reduce((suma, importe) => suma + importe, 0)
+}
+
+function totalIngresado(movimientos: Movimiento[]): number {
+  return movimientos
+    .map((m) => Number(m.importe))
+    .filter((importe) => importe > 0)
+    .reduce((suma, importe) => suma + importe, 0)
 }
 </script>
 
@@ -215,88 +223,103 @@ function todosSeleccionadosEnSubcategoria(movimientos: Movimiento[]): boolean {
             >
           </button>
 
-          <Table
+          <template
             v-if="
               subcategoriasAbiertas.has(claveSubcategoria(grupo.categoriaId, sub.subcategoriaId))
             "
-            class="table-fixed"
           >
-            <TableHeader>
-              <TableRow>
-                <TableHead v-if="seleccionados" class="w-9">
-                  <Checkbox
-                    :model-value="todosSeleccionadosEnSubcategoria(sub.movimientos)"
-                    aria-label="Seleccionar todos los movimientos de esta subcategoría"
-                    @update:model-value="
-                      (valor) =>
-                        emit(
-                          'alternarSeleccion',
-                          sub.movimientos.map((m) => m.id),
-                          valor === true,
-                        )
-                    "
-                  />
-                </TableHead>
-                <TableHead class="w-[12%] whitespace-normal">Fecha</TableHead>
-                <TableHead class="w-[14%] whitespace-normal">Cuenta</TableHead>
-                <TableHead class="w-[34%] whitespace-normal">Descripción</TableHead>
-                <TableHead class="w-[15%] text-right whitespace-normal">Importe</TableHead>
-                <TableHead class="w-[13%] text-right whitespace-normal">Saldo</TableHead>
-                <TableHead class="w-20"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow
-                v-for="movimiento in sub.movimientos"
-                :key="movimiento.id"
-                :class="claseFondoImporte(movimiento.importe)"
+            <template v-if="partidasDeSubgrupo(sub.movimientos) === null">
+              <TablaFilasMovimientos
+                :movimientos="sub.movimientos"
+                :seleccionados="seleccionados"
+                @editar="emit('editar', $event)"
+                @alternar-seleccion="(ids, marcado) => emit('alternarSeleccion', ids, marcado)"
+              />
+            </template>
+            <div v-else class="bg-muted/20 pl-6">
+              <div
+                v-for="[etiqueta, movimientosPartida] in partidasDeSubgrupo(sub.movimientos)!"
+                :key="
+                  clavePartida(claveSubcategoria(grupo.categoriaId, sub.subcategoriaId), etiqueta)
+                "
+                class="border-b last:border-b-0"
               >
-                <TableCell v-if="seleccionados">
-                  <Checkbox
-                    :model-value="seleccionados.has(movimiento.id)"
-                    :aria-label="`Seleccionar el movimiento ${movimiento.descripcion}`"
-                    @update:model-value="
-                      (valor) => emit('alternarSeleccion', [movimiento.id], valor === true)
+                <button
+                  type="button"
+                  class="hover:bg-muted/50 flex w-full items-center gap-3 p-2 text-left"
+                  :aria-expanded="
+                    partidasAbiertas.has(
+                      clavePartida(
+                        claveSubcategoria(grupo.categoriaId, sub.subcategoriaId),
+                        etiqueta,
+                      ),
+                    )
+                  "
+                  @click="
+                    alternarPartida(
+                      clavePartida(
+                        claveSubcategoria(grupo.categoriaId, sub.subcategoriaId),
+                        etiqueta,
+                      ),
+                    )
+                  "
+                >
+                  <ChevronRight
+                    class="size-4 shrink-0 transition-transform"
+                    :class="
+                      partidasAbiertas.has(
+                        clavePartida(
+                          claveSubcategoria(grupo.categoriaId, sub.subcategoriaId),
+                          etiqueta,
+                        ),
+                      )
+                        ? 'rotate-90'
+                        : ''
                     "
                   />
-                </TableCell>
-                <TableCell>{{ formatearFecha(movimiento.fecha_valor) }}</TableCell>
-                <TableCell class="truncate" :title="nombreCuenta(movimiento.cuenta_id)">{{
-                  nombreCuenta(movimiento.cuenta_id)
-                }}</TableCell>
-                <TableCell class="truncate" :title="movimiento.descripcion">
-                  <div class="flex items-center gap-1.5">
-                    <IconoOrigenPdf :origen="movimiento.origen" />
-                    <span class="truncate">{{ movimiento.descripcion }}</span>
-                    <IconoAdjuntos :movimiento-id="movimiento.id" />
-                  </div>
-                </TableCell>
-                <TableCell
-                  class="text-right tabular-nums"
-                  :class="claseColorImporte(movimiento.importe)"
-                >
-                  <div class="flex items-center justify-end gap-1.5">
-                    <BotonCopiarImporte :valor="movimiento.importe" />
-                    <span>{{ formatearImporte(movimiento.importe) }}</span>
-                  </div>
-                </TableCell>
-                <TableCell class="text-right tabular-nums">{{
-                  formatearImporte(movimiento.saldo)
-                }}</TableCell>
-                <TableCell class="text-right">
-                  <IconoComentario :comentario="movimiento.comentario" />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Editar"
-                    @click="emit('editar', movimiento)"
+                  <span class="flex-1 truncate text-sm">{{ etiqueta }}</span>
+                  <span
+                    v-if="hayGastos"
+                    class="text-destructive w-28 shrink-0 text-right text-sm tabular-nums"
+                    >{{ formatearImporte(totalGastado(movimientosPartida)) }}</span
                   >
-                    <Pencil class="size-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+                  <span
+                    v-if="hayGastos"
+                    class="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
+                    >{{ porcentajeGastado(totalGastado(movimientosPartida)) }}</span
+                  >
+                  <span
+                    v-if="hayIngresos"
+                    class="text-success w-28 shrink-0 text-right text-sm tabular-nums dark:text-emerald-500"
+                    >{{ formatearImporte(totalIngresado(movimientosPartida)) }}</span
+                  >
+                  <span
+                    v-if="hayIngresos"
+                    class="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
+                    >{{ porcentajeIngresado(totalIngresado(movimientosPartida)) }}</span
+                  >
+                  <span class="text-muted-foreground w-20 shrink-0 text-right text-sm"
+                    >{{ movimientosPartida.length }} mov.</span
+                  >
+                </button>
+
+                <TablaFilasMovimientos
+                  v-if="
+                    partidasAbiertas.has(
+                      clavePartida(
+                        claveSubcategoria(grupo.categoriaId, sub.subcategoriaId),
+                        etiqueta,
+                      ),
+                    )
+                  "
+                  :movimientos="movimientosPartida"
+                  :seleccionados="seleccionados"
+                  @editar="emit('editar', $event)"
+                  @alternar-seleccion="(ids, marcado) => emit('alternarSeleccion', ids, marcado)"
+                />
+              </div>
+            </div>
+          </template>
         </div>
       </div>
     </div>

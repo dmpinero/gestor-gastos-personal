@@ -12,6 +12,10 @@ const props = defineProps<{
   titulo: string
   columnas: string[]
   filas: (string | number)[][]
+  // Si la pantalla tiene un desglose por concepto disponible, captura esa
+  // vista como imagen para adjuntarla al Excel (ver ModalListaMovimientos).
+  // Ausente o `null` si no hay nada que capturar.
+  capturarImagenDesglose?: () => Promise<Blob | null>
 }>()
 
 // Nombre + marca temporal, para no sobrescribir exportaciones anteriores
@@ -21,7 +25,13 @@ function nombreConMarcaTemporal(): string {
 }
 
 async function exportarExcel(): Promise<void> {
-  await exportarTablaExcel(`${nombreConMarcaTemporal()}.xlsx`, props.columnas, props.filas)
+  const imagenDesglose = await props.capturarImagenDesglose?.()
+  await exportarTablaExcel(
+    `${nombreConMarcaTemporal()}.xlsx`,
+    props.columnas,
+    props.filas,
+    imagenDesglose,
+  )
 }
 
 async function exportarPdf(): Promise<void> {

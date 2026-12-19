@@ -123,7 +123,7 @@ def test_no_duplica_un_movimiento_que_coincide_por_categoria_y_por_descripcion()
         cuenta_id=cuenta.id,
         categoria_id=comida.id,
         fecha_valor=datetime.date(2026, 3, 15),
-        descripcion="Bizum enviado a Sonia",
+        descripcion="Bizum enviado a Ana Ejemplo",
         importe=Decimal("-50.00"),
         saldo=Decimal("100.00"),
     )

@@ -115,8 +115,8 @@ caso DEBE omitirlo sin crear un duplicado ni modificar el existente.
 - Entonces ningún movimiento se duplica y todos se reportan como omitidos
 
 #### Escenario: Misma descripción con distinto espaciado interno
-- Dado que existe un movimiento con descripción "Recibo C.P. C CASTILLA REAL"
-- Cuando se importa un movimiento idéntico en cuenta, fecha, importe y saldo, pero con descripción "Recibo C.P. C  CASTILLA REAL" (doble espacio)
+- Dado que existe un movimiento con descripción "Recibo C.P. C EDIFICIO EJEMPLO"
+- Cuando se importa un movimiento idéntico en cuenta, fecha, importe y saldo, pero con descripción "Recibo C.P. C  EDIFICIO EJEMPLO" (doble espacio)
 - Entonces el sistema lo reconoce como el mismo movimiento y lo omite por duplicado
 
 ### Requisito: Resumen de la importación

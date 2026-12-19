@@ -18,8 +18,8 @@ function aNumero(texto: string): number {
 }
 
 /**
- * Descompone un comentario con desglose embebido (p. ej. "1. A JABONERIA 5
- * AGUA FRIA 30,30,AGUA CALIENTE 10,90") en sus partidas. Devuelve `[]` si el
+ * Descompone un comentario con desglose embebido (p. ej. "1. A EDIFICIO
+ * EJEMPLO AGUA FRIA 30,30,AGUA CALIENTE 10,90") en sus partidas. Devuelve `[]` si el
  * comentario no sigue ese patrón (texto libre normal) o si la suma de las
  * partidas no coincide con el importe real del movimiento: mejor no
  * desglosar que desglosar mal un importe de dinero real.

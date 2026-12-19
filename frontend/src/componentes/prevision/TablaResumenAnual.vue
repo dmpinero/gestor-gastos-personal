@@ -101,11 +101,16 @@ async function abrirDetalleMes(conceptoId: number, mes: number): Promise<void> {
 }
 
 // Al editar un movimiento desde el modal "Ver movimientos" (p. ej. para
-// recategorizarlo), su propia lista de movimientos se refresca para que el
-// modal ya abierto deje de mostrar los datos antiguos; y como recategorizar
-// puede mover el importe a otro concepto o mes, se avisa al padre para que
-// recargue el resumen anual completo (no solo esta celda).
+// recategorizarlo), puede haberse movido a OTRO concepto o mes (distinto de
+// la celda donde se abrió "Ver movimientos"): si esa otra celda ya se había
+// abierto antes en esta misma sesión, su caché se quedaría con datos
+// obsoletos para siempre, porque abrirDetalleMes no vuelve a pedir nada si
+// ya hay algo cacheado. Por eso se invalida TODO el caché (no solo esta
+// celda) antes de refrescar la propia; el resto se volverá a pedir solo, la
+// próxima vez que se abra cada una. Además se avisa al padre para que
+// recargue el resumen anual completo (los importes de las celdas).
 async function alActualizarMovimientoDelMes(conceptoId: number, mes: number): Promise<void> {
+  detalleMovimientos.value = {}
   const clave = claveDetalle(conceptoId, mes)
   detalleMovimientos.value[clave] = await tiendaPrevisiones.listarMovimientosDeConcepto(
     conceptoId,

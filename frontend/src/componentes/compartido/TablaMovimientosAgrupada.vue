@@ -111,7 +111,7 @@ function alternarPartida(clave: string): void {
 // (p. ej. "CUOTA ORDINARIA" / "CUOTA EXTRA" dentro de una misma
 // subcategoría). Con una sola partida no aporta nada mostrar ese nivel.
 function partidasDeSubgrupo(movimientos: Movimiento[]): Map<string, Movimiento[]> | null {
-  const partidas = agruparMovimientosPorPartida(movimientos, (m) => m.descripcion)
+  const partidas = agruparMovimientosPorPartida(movimientos)
   return partidas !== null && partidas.size > 1 ? partidas : null
 }
 

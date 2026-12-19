@@ -120,21 +120,23 @@ export function combinarEtiquetasConPrefijoVariable(
  * `desglosarComentario`), para tablas que muestran cada movimiento como una
  * fila propia (a diferencia de `combinarEtiquetasConPrefijoVariable`, pensada
  * para un gráfico que solo suma importes). Un movimiento solo puede
- * pertenecer a un grupo, así que si su comentario se descompone en más de
- * una partida no hay forma honesta de asignarlo a una sola: en ese caso se
- * devuelve `null` para TODO el conjunto, en vez de agrupar unos movimientos
- * sí y otros no.
+ * pertenecer a un grupo, así que si su comentario no se descompone en
+ * exactamente una partida no hay forma honesta de asignarlo a una sola: en
+ * ese caso se devuelve `null` para TODO el conjunto, en vez de agrupar unos
+ * movimientos sí y otros no. En particular, dos movimientos sin comentario
+ * reconocible no tienen por qué compartir partida solo por casualidad (p.
+ * ej. "Compra en Mercadona" y "Compra en Carrefour" en la misma
+ * subcategoría no son la misma partida), así que no se inventa ninguna
+ * etiqueta de respaldo para ellos.
  */
 export function agruparMovimientosPorPartida<
   T extends { comentario: string | null; importe: string },
->(movimientos: T[], etiquetaDeRespaldo: (movimiento: T) => string): Map<string, T[]> | null {
+>(movimientos: T[]): Map<string, T[]> | null {
   const etiquetaPorMovimiento: string[] = []
   for (const movimiento of movimientos) {
     const items = desglosarComentario(movimiento.comentario, movimiento.importe)
-    if (items.length >= 2) return null
-    etiquetaPorMovimiento.push(
-      items.length === 1 ? items[0]!.etiqueta : etiquetaDeRespaldo(movimiento),
-    )
+    if (items.length !== 1) return null
+    etiquetaPorMovimiento.push(items[0]!.etiqueta)
   }
 
   const canonica = etiquetasCanonicas(etiquetaPorMovimiento)

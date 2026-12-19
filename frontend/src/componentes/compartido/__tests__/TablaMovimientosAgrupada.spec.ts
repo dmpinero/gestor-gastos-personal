@@ -281,5 +281,18 @@ describe('TablaMovimientosAgrupada', () => {
       expect(wrapper.find('table').exists()).toBe(true) // va directo a la tabla, sin nivel de partida
       expect(wrapper.text()).not.toContain('CUOTA EXTRA')
     })
+
+    it('sin comentario, dos movimientos de la misma subcategoría no se agrupan por su descripción (no son la misma partida solo por coincidir)', async () => {
+      const comprasEnLaMismaSubcategoria = [
+        { ...movimientos[0]!, id: 20, descripcion: 'Compra en Mercadona', comentario: null },
+        { ...movimientos[0]!, id: 21, descripcion: 'Compra en Carrefour', comentario: null },
+      ]
+      const wrapper = montar({ movimientos: comprasEnLaMismaSubcategoria })
+      await expandirAlimentacionSupermercado(wrapper)
+
+      const tabla = wrapper.find('table')
+      expect(tabla.exists()).toBe(true) // va directo a la tabla, sin nivel de partida
+      expect(tabla.findAll('tbody tr')).toHaveLength(2)
+    })
   })
 })

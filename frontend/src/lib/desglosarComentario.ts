@@ -18,8 +18,8 @@ function aNumero(texto: string): number {
 }
 
 /**
- * Descompone un comentario con desglose embebido (p. ej. "1. A JABONERIA 5
- * AGUA FRIA 30,30,AGUA CALIENTE 10,90") en sus partidas. Devuelve `[]` si el
+ * Descompone un comentario con desglose embebido (p. ej. "1. A EDIFICIO
+ * EJEMPLO AGUA FRIA 30,30,AGUA CALIENTE 10,90") en sus partidas. Devuelve `[]` si el
  * comentario no sigue ese patrón (texto libre normal) o si la suma de las
  * partidas no coincide con el importe real del movimiento: mejor no
  * desglosar que desglosar mal un importe de dinero real.
@@ -48,4 +48,35 @@ export function desglosarComentario(
   if (Math.abs(suma - Math.abs(Number(importeMovimiento))) > 0.01) return []
 
   return items
+}
+
+/**
+ * Al agregar partidas de varios meses, una misma partida puede aparecer con
+ * un prefijo pegado (p. ej. el nombre del edificio) en unos meses y sin él en
+ * otros: el prefijo sólo queda pegado a la partida que va primera en el
+ * comentario, y el orden de las partidas puede cambiar de un mes a otro
+ * ("EDIFICIO EJEMPLO AGUA CALIENTE" un mes, "AGUA CALIENTE" otro). Fusiona cada
+ * etiqueta en la más corta de la que es sufijo por palabras completas, para
+ * que no queden contadas como partidas distintas.
+ */
+export function combinarEtiquetasConPrefijoVariable(
+  totales: Map<string, number>,
+): Map<string, number> {
+  const claves = [...totales.keys()].sort((a, b) => a.length - b.length)
+  const fusionadas = new Set<string>()
+  const resultado = new Map<string, number>()
+
+  for (const clave of claves) {
+    if (fusionadas.has(clave)) continue
+    let total = totales.get(clave)!
+    for (const otra of claves) {
+      if (otra === clave || fusionadas.has(otra)) continue
+      if (otra.toUpperCase().endsWith(` ${clave.toUpperCase()}`)) {
+        total += totales.get(otra)!
+        fusionadas.add(otra)
+      }
+    }
+    resultado.set(clave, total)
+  }
+  return resultado
 }

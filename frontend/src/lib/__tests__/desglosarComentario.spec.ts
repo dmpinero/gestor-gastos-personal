@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { desglosarComentario } from '../desglosarComentario'
+import { combinarEtiquetasConPrefijoVariable, desglosarComentario } from '../desglosarComentario'
 
 describe('desglosarComentario', () => {
   it('descompone un comentario de agua con dos partidas', () => {
@@ -64,6 +64,29 @@ describe('desglosarComentario', () => {
 
   it('sin comentario, no se desglosa', () => {
     expect(desglosarComentario(null, '-10.00')).toEqual([])
+  })
+
+  it('un mes trae el prefijo del edificio pegado a AGUA FRIA y el otro a AGUA CALIENTE: no deben quedar 4 partidas', () => {
+    const items1 = desglosarComentario(
+      '1. A EDIFICIO EJEMPLO AGUA FRIA 29,26,AGUA CALIENTE 10,90',
+      '-40.16',
+    )
+    const items2 = desglosarComentario(
+      '1. A EDIFICIO EJEMPLO AGUA CALIENTE 12,00,AGUA FRIA 31,00',
+      '-43.00',
+    )
+
+    const totales = new Map<string, number>()
+    for (const item of [...items1, ...items2]) {
+      totales.set(item.etiqueta, (totales.get(item.etiqueta) ?? 0) + item.importe)
+    }
+
+    expect(combinarEtiquetasConPrefijoVariable(totales)).toEqual(
+      new Map([
+        ['AGUA FRIA', 29.26 + 31.0],
+        ['AGUA CALIENTE', 10.9 + 12.0],
+      ]),
+    )
   })
 
   it('si la suma de las partidas no cuadra con el importe real, no se fía del parseo', () => {

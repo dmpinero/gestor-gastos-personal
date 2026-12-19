@@ -265,6 +265,7 @@ export interface ResultadoFactura {
   nombre_fichero: string
   estado: 'asociada' | 'sin_movimiento' | 'ambigua' | 'no_reconocida'
   movimiento_id: number | null
+  adjunto_id: number | null
 }
 
 export interface ResumenImportacionDatosCompletos {

@@ -69,10 +69,12 @@ def test_un_unico_movimiento_coincidente_se_asocia() -> None:
 
     resultados = caso_de_uso.ejecutar([("factura.pdf", b"contenido-pdf")])
 
-    assert resultados == [ResultadoFactura("factura.pdf", "asociada", movimiento.id)]
     adjuntos = repo_adjuntos.listar_por_movimiento(movimiento.id)
     assert len(adjuntos) == 1
     assert adjuntos[0].nombre_original == "factura.pdf"
+    assert resultados == [
+        ResultadoFactura("factura.pdf", "asociada", movimiento.id, adjuntos[0].id)
+    ]
 
 
 def test_sin_movimiento_coincidente_no_adjunta_nada() -> None:
@@ -130,7 +132,13 @@ def test_procesa_cada_fichero_del_lote_de_forma_independiente() -> None:
         [("diciembre.pdf", b"diciembre"), ("noviembre.pdf", b"noviembre")]
     )
 
+    adjunto_diciembre = repo_adjuntos.listar_por_movimiento(movimiento_diciembre.id)[0]
+    adjunto_noviembre = repo_adjuntos.listar_por_movimiento(movimiento_noviembre.id)[0]
     assert resultados == [
-        ResultadoFactura("diciembre.pdf", "asociada", movimiento_diciembre.id),
-        ResultadoFactura("noviembre.pdf", "asociada", movimiento_noviembre.id),
+        ResultadoFactura(
+            "diciembre.pdf", "asociada", movimiento_diciembre.id, adjunto_diciembre.id
+        ),
+        ResultadoFactura(
+            "noviembre.pdf", "asociada", movimiento_noviembre.id, adjunto_noviembre.id
+        ),
     ]

@@ -22,3 +22,4 @@ class ResultadoFacturaEsquema(BaseModel):
     nombre_fichero: str
     estado: Literal["asociada", "sin_movimiento", "ambigua", "no_reconocida"]
     movimiento_id: int | None = None
+    adjunto_id: int | None = None

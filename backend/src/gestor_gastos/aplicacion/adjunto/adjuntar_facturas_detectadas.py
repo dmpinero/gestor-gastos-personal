@@ -13,6 +13,7 @@ class ResultadoFactura:
     nombre_fichero: str
     estado: EstadoResultadoFactura
     movimiento_id: int | None = None
+    adjunto_id: int | None = None
 
 
 class AdjuntarFacturasDetectadas:
@@ -50,9 +51,9 @@ class AdjuntarFacturasDetectadas:
                 return ResultadoFactura(nombre_fichero, "ambigua")
 
             movimiento = candidatos[0]
-            self._subir_adjunto.ejecutar(
+            adjunto = self._subir_adjunto.ejecutar(
                 movimiento.id, nombre_fichero, "application/pdf", contenido
             )
-            return ResultadoFactura(nombre_fichero, "asociada", movimiento.id)
+            return ResultadoFactura(nombre_fichero, "asociada", movimiento.id, adjunto.id)
 
         return ResultadoFactura(nombre_fichero, "no_reconocida")

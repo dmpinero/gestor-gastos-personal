@@ -12,6 +12,7 @@ vi.mock('@/api/cliente', () => ({
   clienteApi: {
     obtener: vi.fn<(...args: unknown[]) => unknown>(),
     subirArchivos: vi.fn<(...args: unknown[]) => unknown>(),
+    descargar: vi.fn<(...args: unknown[]) => unknown>(),
   },
   ErrorApi: class ErrorApi extends Error {},
 }))
@@ -74,8 +75,13 @@ describe('VistaImportarExcel — adjuntar facturas', () => {
 
   it('muestra el resultado de cada fichero tras adjuntar', async () => {
     const resultados: ResultadoFactura[] = [
-      { nombre_fichero: 'diciembre.pdf', estado: 'asociada', movimiento_id: 42 },
-      { nombre_fichero: 'rara.pdf', estado: 'no_reconocida', movimiento_id: null },
+      { nombre_fichero: 'diciembre.pdf', estado: 'asociada', movimiento_id: 42, adjunto_id: 7 },
+      {
+        nombre_fichero: 'rara.pdf',
+        estado: 'no_reconocida',
+        movimiento_id: null,
+        adjunto_id: null,
+      },
     ]
     vi.mocked(clienteApi.subirArchivos).mockResolvedValue(resultados)
     const contenedor = montar()
@@ -98,6 +104,42 @@ describe('VistaImportarExcel — adjuntar facturas', () => {
     expect(texto).toContain('diciembre.pdf: asociada al movimiento Nº 42')
     expect(texto).toContain('rara.pdf: PDF no reconocido como factura soportada')
     contenedor.unmount()
+  })
+
+  it('pulsar un resultado asociado abre el PDF en el visor modal', async () => {
+    const resultados: ResultadoFactura[] = [
+      { nombre_fichero: 'diciembre.pdf', estado: 'asociada', movimiento_id: 42, adjunto_id: 7 },
+    ]
+    vi.mocked(clienteApi.subirArchivos).mockResolvedValue(resultados)
+    vi.mocked(clienteApi.descargar).mockResolvedValue(new Blob(['contenido']))
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn<(blob: Blob) => string>().mockReturnValue('blob:mock-url'),
+      revokeObjectURL: vi.fn<(url: string) => void>(),
+    })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const contenedor = mount(VistaImportarExcel, {
+      global: { plugins: [pinia] },
+      attachTo: document.body,
+    })
+    await contenedor.vm.$nextTick()
+
+    const zona = contenedor.find('[data-tour="adjuntar-facturas"] input[type="file"]')
+    Object.defineProperty(zona.element, 'files', { value: [ficheroPdf('diciembre.pdf')] })
+    await zona.trigger('change')
+    await contenedor.find('[data-tour="adjuntar-facturas"] form').trigger('submit')
+    await contenedor.vm.$nextTick()
+
+    await contenedor.find('[data-test="resultado-adjuntar-facturas"] button').trigger('click')
+    await contenedor.vm.$nextTick()
+
+    expect(clienteApi.descargar).toHaveBeenCalledWith('/adjuntos/7/ver')
+    const iframe = document.body.querySelector('iframe')
+    expect(iframe?.getAttribute('src')).toBe('blob:mock-url')
+    contenedor.unmount()
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
   })
 
   it('un fallo de red se muestra como error, sin lista de resultados', async () => {

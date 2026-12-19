@@ -12,6 +12,7 @@ import type {
 } from '@/api/tipos'
 import DialogoDetalleError from '@/componentes/compartido/DialogoDetalleError.vue'
 import ModalProgresoBloqueante from '@/componentes/compartido/ModalProgresoBloqueante.vue'
+import ModalVisorPdf from '@/componentes/compartido/ModalVisorPdf.vue'
 import { useRegistrarTourPagina } from '@/composables/useTourGuiado'
 import { Button } from '@/componentes/ui/button'
 import ModalComparacionDuplicados from '@/componentes/importacion/ModalComparacionDuplicados.vue'
@@ -24,6 +25,7 @@ const router = useRouter()
 const tiendaPrevisiones = useTiendaPrevisiones()
 const tiendaCategorias = useTiendaCategorias()
 const modalRevision = ref<InstanceType<typeof ModalRevisionImportacionExcel> | null>(null)
+const visorFacturas = ref<InstanceType<typeof ModalVisorPdf>>()
 
 onMounted(() => {
   // Necesaria para resolver categoria_id/subcategoria_id a nombres en la
@@ -246,6 +248,11 @@ const ETIQUETAS_ESTADO_FACTURA: Record<ResultadoFactura['estado'], string> = {
 function etiquetaResultadoFactura(resultado: ResultadoFactura): string {
   const base = ETIQUETAS_ESTADO_FACTURA[resultado.estado]
   return resultado.movimiento_id !== null ? `${base} Nº ${resultado.movimiento_id}` : base
+}
+
+function verFactura(resultado: ResultadoFactura): void {
+  if (resultado.adjunto_id === null) return
+  visorFacturas.value?.abrir(`/adjuntos/${resultado.adjunto_id}/ver`, resultado.nombre_fichero)
 }
 
 async function adjuntarFacturas(): Promise<void> {
@@ -497,9 +504,23 @@ useRegistrarTourPagina({ pasos: pasosTour })
         data-test="resultado-adjuntar-facturas"
       >
         <li v-for="resultado in resultadosFacturas" :key="resultado.nombre_fichero">
-          {{ resultado.nombre_fichero }}: {{ etiquetaResultadoFactura(resultado) }}
+          <template v-if="resultado.estado === 'asociada'">
+            {{ resultado.nombre_fichero }}:
+            <button
+              type="button"
+              class="underline-offset-2 hover:underline"
+              @click="verFactura(resultado)"
+            >
+              {{ etiquetaResultadoFactura(resultado) }}
+            </button>
+          </template>
+          <template v-else>
+            {{ resultado.nombre_fichero }}: {{ etiquetaResultadoFactura(resultado) }}
+          </template>
         </li>
       </ul>
     </section>
+
+    <ModalVisorPdf ref="visorFacturas" />
   </section>
 </template>

@@ -13,6 +13,7 @@ import {
   Wallet,
 } from '@lucide/vue'
 import type { Movimiento } from '@/api/tipos'
+import { desglosarComentario } from '@/lib/desglosarComentario'
 import { formatearFecha, formatearImporte } from '@/lib/formato'
 import { useOrdenacionTabla } from '@/composables/useOrdenacionTabla'
 import { useTiendaAdjuntos } from '@/stores/adjuntos'
@@ -120,6 +121,32 @@ const distribucionPorCategoria = computed(() => {
     total,
   }))
 })
+
+// Alternativa a distribucionPorCategoria: descompone el comentario de cada
+// movimiento en sus partidas (ver desglosarComentario.ts), para conceptos
+// como la comunidad o el agua donde el desglose real solo vive ahí. Los
+// movimientos cuyo comentario no se reconoce se suman bajo su propia
+// descripción, igual que ya haría el desglose por categoría con un único
+// movimiento.
+const distribucionPorDesglose = computed(() => {
+  const totales = new Map<string, number>()
+  for (const m of props.movimientos) {
+    const items = desglosarComentario(m.comentario, m.importe)
+    if (items.length > 0) {
+      for (const item of items) {
+        totales.set(item.etiqueta, (totales.get(item.etiqueta) ?? 0) + item.importe)
+      }
+    } else {
+      totales.set(m.descripcion, (totales.get(m.descripcion) ?? 0) + Math.abs(Number(m.importe)))
+    }
+  }
+  return [...totales.entries()].map(([nombre, total]) => ({ nombre, total }))
+})
+
+const hayDesgloseDisponible = computed(() =>
+  props.movimientos.some((m) => desglosarComentario(m.comentario, m.importe).length > 0),
+)
+const mostrarDesglose = ref(false)
 
 const filasParaExportar = computed(() =>
   filasOrdenadas.value.map((m) => [
@@ -309,12 +336,32 @@ const filasParaExportar = computed(() =>
   <Dialog v-model:open="graficoCircularAbierto">
     <DialogContent class="max-w-3xl">
       <DialogHeader>
-        <DialogTitle>Distribución por categoría — {{ titulo }}</DialogTitle>
+        <div class="flex items-center justify-between gap-4 pr-6">
+          <DialogTitle>
+            {{ mostrarDesglose ? 'Desglose por concepto' : 'Distribución por categoría' }}
+            — {{ titulo }}
+          </DialogTitle>
+          <Button
+            v-if="hayDesgloseDisponible"
+            type="button"
+            variant="outline"
+            size="sm"
+            @click="mostrarDesglose = !mostrarDesglose"
+          >
+            {{ mostrarDesglose ? 'Ver por categoría' : 'Ver desglose del comentario' }}
+          </Button>
+        </div>
         <DialogDescription>
-          Porcentaje que supone cada categoría sobre el {{ titulo.toLowerCase() }}.
+          {{
+            mostrarDesglose
+              ? 'Partidas detalladas en el comentario de cada movimiento (p. ej. agua fría/caliente, cuota/obras).'
+              : `Porcentaje que supone cada categoría sobre el ${titulo.toLowerCase()}.`
+          }}
         </DialogDescription>
       </DialogHeader>
-      <GraficoCircularDistribucion :items="distribucionPorCategoria" />
+      <GraficoCircularDistribucion
+        :items="mostrarDesglose ? distribucionPorDesglose : distribucionPorCategoria"
+      />
     </DialogContent>
   </Dialog>
 </template>

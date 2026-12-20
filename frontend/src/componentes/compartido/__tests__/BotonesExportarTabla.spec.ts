@@ -70,4 +70,17 @@ describe('BotonesExportarTabla', () => {
       propsBase.filas,
     )
   })
+
+  it('con "disabled", los botones de exportar están deshabilitados y no exportan', async () => {
+    const wrapper = mount(BotonesExportarTabla, { props: { ...propsBase, disabled: true } })
+
+    expect(wrapper.get('[aria-label="Exportar a Excel"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[aria-label="Exportar a PDF"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[aria-label="Exportar a Excel"]').trigger('click')
+    await wrapper.get('[aria-label="Exportar a PDF"]').trigger('click')
+
+    expect(exportarTablaExcel).not.toHaveBeenCalled()
+    expect(exportarTablaPDF).not.toHaveBeenCalled()
+  })
 })

@@ -45,10 +45,20 @@ import {
   TableRow,
 } from '@/componentes/ui/table'
 
-const props = defineProps<{
-  titulo: string
-  movimientos: Movimiento[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    titulo: string
+    movimientos: Movimiento[]
+    // Mientras el padre todavía está pidiendo los movimientos (p. ej. los 12
+    // meses del año en el resumen anual), `movimientos` ya vale `[]` como
+    // valor por defecto: sin esta señal explícita no hay forma de distinguir
+    // "todavía no ha llegado nada" de "este concepto no tiene movimientos",
+    // y exportar en ese primer caso generaría un Excel vacío o sin el
+    // desglose por concepto aunque sí haya datos un instante después.
+    cargando?: boolean
+  }>(),
+  { cargando: false },
+)
 
 const emit = defineEmits<{
   'movimiento-actualizado': [movimiento: Movimiento]
@@ -155,7 +165,7 @@ const mostrarDesglose = ref(false)
 // Para adjuntar al Excel la misma vista que el usuario vería en "Ver
 // desglose del comentario", sin que tenga que abrir esa modal primero.
 async function capturarImagenDesglose(): Promise<Blob | null> {
-  if (!hayDesgloseDisponible.value) return null
+  if (props.cargando || !hayDesgloseDisponible.value) return null
   return dibujarGraficoCircular(
     `Desglose por concepto — ${props.titulo}`,
     distribucionPorDesglose.value,
@@ -191,6 +201,7 @@ const filasParaExportar = computed(() =>
               type="button"
               variant="outline"
               size="sm"
+              :disabled="cargando"
               @click="agrupadoPorCategoria = !agrupadoPorCategoria"
             >
               <Layers class="size-4" />
@@ -202,6 +213,7 @@ const filasParaExportar = computed(() =>
               :columnas="COLUMNAS_DETALLE"
               :filas="filasParaExportar"
               :capturar-imagen-desglose="capturarImagenDesglose"
+              :disabled="cargando"
             />
             <Button
               type="button"
@@ -209,6 +221,7 @@ const filasParaExportar = computed(() =>
               size="icon"
               aria-label="Ver distribución por categoría"
               title="Ver distribución por categoría"
+              :disabled="cargando"
               @click="graficoCircularAbierto = true"
             >
               <PieChart class="size-4 text-violet-600 dark:text-violet-400" />
@@ -216,7 +229,10 @@ const filasParaExportar = computed(() =>
           </div>
         </div>
         <DialogDescription>
-          {{ movimientos.length }} movimiento{{ movimientos.length === 1 ? '' : 's' }}
+          <template v-if="cargando">Cargando movimientos…</template>
+          <template v-else
+            >{{ movimientos.length }} movimiento{{ movimientos.length === 1 ? '' : 's' }}</template
+          >
         </DialogDescription>
       </DialogHeader>
       <PanelEdicionMovimiento

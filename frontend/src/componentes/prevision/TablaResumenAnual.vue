@@ -374,6 +374,7 @@ function claseCabeceraMes(mes: number): string {
                   <ModalListaMovimientos
                     :titulo="`${fila.nombre} — ${anio}`"
                     :movimientos="movimientosAnuales[claveAnual(fila.concepto_id)] ?? []"
+                    :cargando="movimientosAnuales[claveAnual(fila.concepto_id)] === undefined"
                     @movimiento-actualizado="alActualizarMovimientoDelAnio(fila.concepto_id)"
                   >
                     <template #disparador>
@@ -455,6 +456,9 @@ function claseCabeceraMes(mes: number): string {
                     :titulo="`${fila.nombre} — ${MESES_CORTOS[valor.mes - 1]} ${anio}`"
                     :movimientos="
                       detalleMovimientos[claveDetalle(fila.concepto_id, valor.mes)] ?? []
+                    "
+                    :cargando="
+                      detalleMovimientos[claveDetalle(fila.concepto_id, valor.mes)] === undefined
                     "
                     @movimiento-actualizado="
                       alActualizarMovimientoDelMes(fila.concepto_id, valor.mes)

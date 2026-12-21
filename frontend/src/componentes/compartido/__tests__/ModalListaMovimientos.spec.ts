@@ -63,7 +63,7 @@ function filasDeLaTabla(): string[][] {
   )
 }
 
-function montar() {
+function montar(propsExtra: { movimientos?: Movimiento[]; cargando?: boolean } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const tiendaCuentas = useTiendaCuentas()
@@ -96,7 +96,7 @@ function montar() {
   return mount(ModalListaMovimientos, {
     attachTo: document.body,
     global: { plugins: [pinia] },
-    props: { titulo: 'Total gastado', movimientos },
+    props: { titulo: 'Total gastado', movimientos, ...propsExtra },
   })
 }
 
@@ -487,6 +487,31 @@ describe('ModalListaMovimientos', () => {
       )
       expect(exportarTablaExcel).toHaveBeenCalledOnce()
       expect(vi.mocked(exportarTablaExcel).mock.calls[0]?.[3]).toBeInstanceOf(Blob)
+      wrapper.unmount()
+    })
+
+    it('mientras "cargando" es true, los botones de exportar y de distribución están deshabilitados', async () => {
+      // Reproduce el hueco real: el padre (p. ej. el resumen anual) ya ha
+      // abierto la modal pero los movimientos del año todavía se están
+      // pidiendo (12 peticiones en paralelo), así que `movimientos` sigue
+      // siendo `[]` un instante. Sin "cargando", eso generaría un Excel sin
+      // filas y sin el desglose aunque los datos lleguen un momento después.
+      const wrapper = montar({ movimientos: [], cargando: true })
+      await wrapper.get('button').trigger('click')
+
+      expect(document.body.textContent).toContain('Cargando movimientos')
+      const botonExcel = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Exportar a Excel"]',
+      )!
+      const botonDistribucion = document.body.querySelector<HTMLButtonElement>(
+        '[aria-label="Ver distribución por categoría"]',
+      )!
+      expect(botonExcel.disabled).toBe(true)
+      expect(botonDistribucion.disabled).toBe(true)
+
+      botonExcel.click()
+      await new Promise((resolver) => setTimeout(resolver, 0))
+      expect(exportarTablaExcel).not.toHaveBeenCalled()
       wrapper.unmount()
     })
   })

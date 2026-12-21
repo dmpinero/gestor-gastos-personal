@@ -16,15 +16,28 @@ export const useTiendaAdjuntos = defineStore('adjuntos', () => {
     errorTraza.value = motivo instanceof ErrorApi ? (motivo.traza ?? null) : null
   }
 
+  // Varios componentes (cada modal de movimientos, cada tabla agrupada...)
+  // piden los conteos al montarse, todos a la vez: sin esta deduplicación,
+  // abrir una pantalla con muchas filas dispara una petición idéntica por
+  // cada una (p. ej. el resumen anual con 93 conceptos), saturando la
+  // conexión y ralentizando el resto de peticiones que compitan con ellas.
+  let peticionConteosEnCurso: Promise<void> | null = null
+
   async function cargarConteos(): Promise<void> {
+    if (peticionConteosEnCurso) return peticionConteosEnCurso
     error.value = null
     errorTraza.value = null
-    try {
-      const resultado = await clienteApi.obtener<ConteoAdjuntos[]>('/adjuntos/conteos')
-      conteos.value = Object.fromEntries(resultado.map((c) => [c.movimiento_id, c.cantidad]))
-    } catch (motivo) {
-      _guardarError(motivo)
-    }
+    peticionConteosEnCurso = (async () => {
+      try {
+        const resultado = await clienteApi.obtener<ConteoAdjuntos[]>('/adjuntos/conteos')
+        conteos.value = Object.fromEntries(resultado.map((c) => [c.movimiento_id, c.cantidad]))
+      } catch (motivo) {
+        _guardarError(motivo)
+      } finally {
+        peticionConteosEnCurso = null
+      }
+    })()
+    return peticionConteosEnCurso
   }
 
   async function cargarDeMovimiento(movimientoId: number): Promise<void> {
